@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Standby Clock</title>
+<meta name="description" content="横向きで使う、カスタマイズできるスタンバイ時計アプリ。">
+
+<!-- PWA / ホーム画面アプリ設定 -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1a1a2e" id="themeColor">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Clock">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&family=Oswald:wght@300;500&family=Quicksand:wght@400;600&family=Inter:wght@300;500;700&family=Zen+Dots&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg1:#1a1a2e; --bg2:#0f0f1a;
+    --fg:#ffffff; --accent:#7b9eff;
+    --size:1; --dim:0;
+    --clockfont:'Inter',system-ui,sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;overflow:hidden;}
+  body{
+    font-family:'Inter',system-ui,sans-serif;
+    background:linear-gradient(135deg,var(--bg1),var(--bg2));
+    color:var(--fg);
+    display:flex;align-items:center;justify-content:center;
+    transition:background .6s ease,color .6s ease;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    user-select:none;-webkit-user-select:none;
+  }
+  #dimmer{
+    position:fixed;inset:0;background:#000;pointer-events:none;
+    opacity:var(--dim);transition:opacity .4s ease;z-index:50;
+  }
+  #clockWrap{text-align:center;z-index:10;transition:transform .4s ease;}
+  #time{
+    font-family:var(--clockfont);
+    font-weight:600;
+    font-size:calc(22vw * var(--size));
+    line-height:1;letter-spacing:.02em;
+    font-variant-numeric:tabular-nums;
+    text-shadow:0 0 40px color-mix(in srgb, var(--accent) 35%, transparent);
+    white-space:nowrap;
+  }
+  #time .sec{font-size:.4em;color:var(--accent);margin-left:.1em;font-weight:400;}
+  #time .ampm{font-size:.28em;color:var(--accent);margin-left:.15em;letter-spacing:.05em;vertical-align:top;}
+  #date{
+    margin-top:calc(2.2vh * var(--size));
+    font-size:calc(4vw * var(--size));
+    font-weight:300;opacity:.75;letter-spacing:.08em;
+  }
+  #date .wd{color:var(--accent);margin-left:.5em;font-weight:500;}
+  #tools{
+    position:fixed;top:0;right:0;z-index:60;
+    padding:calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 0 0;
+    display:flex;gap:10px;transition:opacity .5s ease;
+  }
+  #tools.hidden{opacity:0;pointer-events:none;}
+  .iconbtn{
+    width:46px;height:46px;border-radius:50%;
+    background:rgba(255,255,255,.1);backdrop-filter:blur(10px);
+    border:1px solid rgba(255,255,255,.15);
+    color:var(--fg);font-size:20px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;transition:background .2s;
+  }
+  .iconbtn:active{background:rgba(255,255,255,.25);}
+  #panel{
+    position:fixed;left:0;right:0;bottom:0;z-index:70;
+    background:rgba(20,20,30,.82);backdrop-filter:blur(24px);
+    border-top:1px solid rgba(255,255,255,.12);
+    border-radius:22px 22px 0 0;
+    padding:20px 22px calc(26px + env(safe-area-inset-bottom));
+    transform:translateY(110%);transition:transform .35s cubic-bezier(.3,.9,.3,1);
+    max-height:80vh;overflow-y:auto;color:#fff;
+    box-shadow:0 -10px 40px rgba(0,0,0,.4);
+  }
+  #panel.open{transform:translateY(0);}
+  #panel h2{font-size:16px;font-weight:700;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;}
+  #panel .sub{font-size:12px;opacity:.55;margin-bottom:18px;}
+  .closebtn{background:rgba(255,255,255,.1);border:none;color:#fff;width:34px;height:34px;border-radius:50%;font-size:18px;cursor:pointer;}
+  .row{margin-bottom:20px;}
+  .row-label{font-size:13px;opacity:.85;margin-bottom:9px;display:block;font-weight:500;}
+  .swatches{display:flex;gap:10px;flex-wrap:wrap;}
+  .swatch{width:40px;height:40px;border-radius:12px;cursor:pointer;border:2px solid transparent;transition:transform .15s,border-color .15s;position:relative;}
+  .swatch:active{transform:scale(.9);}
+  .swatch.active{border-color:#fff;transform:scale(1.08);}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;}
+  .chip{padding:8px 15px;border-radius:999px;font-size:13px;cursor:pointer;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);transition:.15s;white-space:nowrap;}
+  .chip.active{background:var(--accent);border-color:var(--accent);color:#09111f;font-weight:600;}
+  .toggle{display:flex;align-items:center;justify-content:space-between;padding:4px 0;}
+  .toggle span{font-size:14px;}
+  .switch{width:48px;height:28px;border-radius:999px;background:rgba(255,255,255,.18);position:relative;cursor:pointer;transition:background .2s;flex:none;}
+  .switch.on{background:var(--accent);}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s;}
+  .switch.on::after{transform:translateX(20px);}
+  input[type=range]{width:100%;accent-color:var(--accent);height:26px;}
+  .hint{font-size:11px;opacity:.5;margin-top:5px;line-height:1.5;}
+  #wakeStatus{font-size:11px;margin-top:6px;opacity:.7;}
+  .tab-hint{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-size:11px;opacity:.3;z-index:5;transition:opacity .5s;}
+  .tab-hint.hidden{opacity:0;}
+</style>
+</head>
+<body>
+  <div id="dimmer"></div>
+
+  <div id="clockWrap">
+    <div id="time">00:00</div>
+    <div id="date"></div>
+  </div>
+
+  <div class="tab-hint" id="tabHint">画面をタップで設定を表示</div>
+
+  <div id="tools" class="hidden">
+    <button class="iconbtn" id="fsBtn" title="全画面">⛶</button>
+    <button class="iconbtn" id="gearBtn" title="設定">⚙</button>
+  </div>
+
+  <div id="panel">
+    <h2>カスタマイズ <button class="closebtn" id="closeBtn">×</button></h2>
+    <div class="sub">好きな気分に合わせて変えてください</div>
+
+    <div class="row">
+      <span class="row-label">テーマ</span>
+      <div class="swatches" id="themes"></div>
+    </div>
+
+    <div class="row">
+      <span class="row-label">時計のフォント</span>
+      <div class="chips" id="fonts"></div>
+    </div>
+
+    <div class="row">
+      <span class="row-label">時刻の形式</span>
+      <div class="chips" id="formats">
+        <div class="chip" data-fmt="24">24時間</div>
+        <div class="chip" data-fmt="12">12時間 (AM/PM)</div>
+      </div>
+    </div>
+
+    <div class="row"><div class="toggle"><span>秒を表示</span><div class="switch" id="secSwitch"></div></div></div>
+    <div class="row"><div class="toggle"><span>日付を表示</span><div class="switch" id="dateSwitch"></div></div></div>
+    <div class="row"><div class="toggle"><span>曜日を表示</span><div class="switch" id="wdSwitch"></div></div></div>
+
+    <div class="row">
+      <span class="row-label">文字の大きさ</span>
+      <input type="range" id="sizeRange" min="0.6" max="1.4" step="0.05" value="1">
+    </div>
+
+    <div class="row">
+      <span class="row-label">画面の明るさ</span>
+      <input type="range" id="dimRange" min="0" max="0.75" step="0.05" value="0">
+      <div class="hint">夜に暗くしたい時に下げてください🌙</div>
+    </div>
+
+    <div class="row">
+      <div class="toggle"><span>画面を消さない</span><div class="switch on" id="wakeSwitch"></div></div>
+      <div id="wakeStatus">確認中...</div>
+      <div class="hint">iPhoneの「設定 → 画面表示と明るさ → 自動ロック」を「なし」にすると、より確実に消えなくなります。</div>
+    </div>
+
+    <div class="hint" style="text-align:center;margin-top:10px;">
+      ホーム画面に追加すると、独立したアプリとして全画面で使えます✨<br>
+      Safariの共有ボタン → 「ホーム画面に追加」
+    </div>
+  </div>
+
+<script>
+(function(){
+  'use strict';
+
+  var THEMES = [
+    {name:'ミッドナイト', bg1:'#1a1a2e', bg2:'#0f0f1a', fg:'#ffffff', accent:'#7b9eff'},
+    {name:'サンセット',   bg1:'#3a1c47', bg2:'#7a2e52', fg:'#fff0f5', accent:'#ffb86c'},
+    {name:'オーロラ',     bg1:'#0b2027', bg2:'#16423c', fg:'#eafff4', accent:'#5de4c7'},
+    {name:'さくら',       bg1:'#fdeff2', bg2:'#f6d5de', fg:'#5a3540', accent:'#e8799a'},
+    {name:'モノクロ',     bg1:'#111111', bg2:'#000000', fg:'#ffffff', accent:'#cccccc'},
+    {name:'ペーパー',     bg1:'#f4f1e8', bg2:'#e7e1cf', fg:'#2e2a22', accent:'#c49a5a'},
+    {name:'ネオン',       bg1:'#0d0221', bg2:'#190b38', fg:'#ffffff', accent:'#ff3cac'},
+    {name:'オーシャン',   bg1:'#0a2540', bg2:'#041c32', fg:'#eaf6ff', accent:'#4cc9f0'}
+  ];
+
+  var FONTS = [
+    {name:'ベーシック', css:"'Inter',system-ui,sans-serif"},
+    {name:'デジタル',   css:"'Orbitron',sans-serif"},
+    {name:'ほそめ',     css:"'Oswald',sans-serif"},
+    {name:'まるっと',   css:"'Quicksand',sans-serif"},
+    {name:'ゴツめ',     css:"'Zen Dots',sans-serif"}
+  ];
+
+  var WD = ['日','月','火','水','木','金','土'];
+
+  var defaults = {theme:0, font:0, fmt:'24', sec:false, date:true, wd:true, size:1, dim:0, wake:true};
+  var cfg = defaults;
+  try{
+    var saved = localStorage.getItem('standbyClock');
+    if(saved){ cfg = Object.assign({}, defaults, JSON.parse(saved)); }
+  }catch(e){}
+
+  function save(){ try{ localStorage.setItem('standbyClock', JSON.stringify(cfg)); }catch(e){} }
+
+  var root = document.documentElement;
+  var themeColorMeta = document.getElementById('themeColor');
+
+  function applyTheme(){
+    var t = THEMES[cfg.theme] || THEMES[0];
+    root.style.setProperty('--bg1', t.bg1);
+    root.style.setProperty('--bg2', t.bg2);
+    root.style.setProperty('--fg', t.fg);
+    root.style.setProperty('--accent', t.accent);
+    if(themeColorMeta) themeColorMeta.setAttribute('content', t.bg1);
+  }
+  function applyFont(){
+    var f = FONTS[cfg.font] || FONTS[0];
+    root.style.setProperty('--clockfont', f.css);
+  }
+  function applyAll(){
+    applyTheme(); applyFont();
+    root.style.setProperty('--size', cfg.size);
+    root.style.setProperty('--dim', cfg.dim);
+    renderControls(); tick();
+  }
+
+  var timeEl = document.getElementById('time');
+  var dateEl = document.getElementById('date');
+  function pad(n){ return (n<10?'0':'')+n; }
+
+  function tick(){
+    var now = new Date();
+    var h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+    var ampm = '';
+    if(cfg.fmt==='12'){ ampm = h<12 ? 'AM' : 'PM'; h = h % 12; if(h===0) h = 12; }
+    var html = pad(h) + ':' + pad(m);
+    if(cfg.sec){ html += '<span class="sec">' + pad(s) + '</span>'; }
+    if(ampm){ html += '<span class="ampm">' + ampm + '</span>'; }
+    timeEl.innerHTML = html;
+    if(cfg.date){
+      dateEl.style.display = '';
+      var dstr = (now.getMonth()+1) + '月' + now.getDate() + '日';
+      if(cfg.wd){ dstr += '<span class="wd">' + WD[now.getDay()] + '</span>'; }
+      dateEl.innerHTML = dstr;
+    }else{ dateEl.style.display = 'none'; }
+  }
+  setInterval(tick, 500);
+
+  function renderControls(){
+    var tw = document.getElementById('themes'); tw.innerHTML = '';
+    THEMES.forEach(function(t,i){
+      var d = document.createElement('div');
+      d.className = 'swatch' + (i===cfg.theme?' active':'');
+      d.style.background = 'linear-gradient(135deg,'+t.bg1+','+t.bg2+')';
+      d.style.boxShadow = 'inset 0 0 0 2px '+t.accent+'55';
+      d.title = t.name;
+      d.onclick = function(){ cfg.theme=i; save(); applyTheme(); markActive(tw,i); };
+      tw.appendChild(d);
+    });
+    var fw = document.getElementById('fonts'); fw.innerHTML = '';
+    FONTS.forEach(function(f,i){
+      var c = document.createElement('div');
+      c.className = 'chip' + (i===cfg.font?' active':'');
+      c.textContent = f.name;
+      c.onclick = function(){ cfg.font=i; save(); applyFont();
+        [].forEach.call(fw.children,function(el,j){el.classList.toggle('active',j===i);}); };
+      fw.appendChild(c);
+    });
+    [].forEach.call(document.querySelectorAll('#formats .chip'), function(el){
+      el.classList.toggle('active', el.dataset.fmt===cfg.fmt);
+      el.onclick = function(){ cfg.fmt=el.dataset.fmt; save(); tick();
+        [].forEach.call(document.querySelectorAll('#formats .chip'),function(e){e.classList.toggle('active',e.dataset.fmt===cfg.fmt);}); };
+    });
+    setSwitch('secSwitch','sec'); setSwitch('dateSwitch','date'); setSwitch('wdSwitch','wd');
+    document.getElementById('sizeRange').value = cfg.size;
+    document.getElementById('dimRange').value = cfg.dim;
+  }
+  function markActive(wrap,i){ [].forEach.call(wrap.children,function(el,j){el.classList.toggle('active',j===i);}); }
+  function setSwitch(id,key){
+    var sw = document.getElementById(id);
+    sw.classList.toggle('on', !!cfg[key]);
+    sw.onclick = function(){ cfg[key] = !cfg[key]; sw.classList.toggle('on', cfg[key]); save(); tick(); };
+  }
+  document.getElementById('sizeRange').oninput = function(){ cfg.size = parseFloat(this.value); root.style.setProperty('--size',cfg.size); save(); };
+  document.getElementById('dimRange').oninput = function(){ cfg.dim = parseFloat(this.value); root.style.setProperty('--dim',cfg.dim); save(); };
+
+  var panel = document.getElementById('panel');
+  var tools = document.getElementById('tools');
+  var tabHint = document.getElementById('tabHint');
+  var hideTimer;
+  function showTools(){
+    tools.classList.remove('hidden');
+    tabHint.classList.add('hidden');
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(function(){ if(!panel.classList.contains('open')) tools.classList.add('hidden'); }, 4000);
+  }
+  document.body.addEventListener('click', function(e){
+    if(panel.classList.contains('open')) return;
+    if(e.target.closest('#tools')) return;
+    showTools();
+  });
+  document.getElementById('gearBtn').onclick = function(e){ e.stopPropagation(); panel.classList.add('open'); };
+  document.getElementById('closeBtn').onclick = function(){ panel.classList.remove('open'); showTools(); };
+  document.getElementById('fsBtn').onclick = function(e){
+    e.stopPropagation();
+    try{
+      if(!document.fullscreenElement){ (document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement); }
+      else{ (document.exitFullscreen||document.webkitExitFullscreen).call(document); }
+    }catch(err){}
+  };
+
+  var wakeLock = null;
+  var wakeStatus = document.getElementById('wakeStatus');
+  var wakeSwitch = document.getElementById('wakeSwitch');
+  function updateWakeStatus(txt){ wakeStatus.textContent = txt; }
+  async function requestWake(){
+    if(!('wakeLock' in navigator)){ updateWakeStatus('⚠️ この端末ではWake Lock非対応。自動ロックを「なし」にしてください'); return; }
+    try{
+      wakeLock = await navigator.wakeLock.request('screen');
+      updateWakeStatus('✅ 画面オンをキープ中');
+      wakeLock.addEventListener('release', function(){ updateWakeStatus('⏸ 一時停止中（画面に触れると再開）'); });
+    }catch(err){ updateWakeStatus('⚠️ キープできませんでした（自動ロックを「なし」に）'); }
+  }
+  async function releaseWake(){ try{ if(wakeLock){ await wakeLock.release(); wakeLock=null; } }catch(e){} updateWakeStatus('オフ'); }
+  wakeSwitch.classList.toggle('on', cfg.wake);
+  wakeSwitch.onclick = function(){
+    cfg.wake = !cfg.wake; wakeSwitch.classList.toggle('on',cfg.wake); save();
+    if(cfg.wake) requestWake(); else releaseWake();
+  };
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible' && cfg.wake){ requestWake(); } });
+
+  applyAll();
+  if(cfg.wake) requestWake(); else updateWakeStatus('オフ');
+
+  // Service Worker 登録（オフラインでも動くように）
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('sw.js').catch(function(){});
+    });
+  }
+})();
+</script>
+</body>
+</html>
