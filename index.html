@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Standby Clock</title>
-<meta name="description" content="横向きで使う、カスタマイズできるスタンバイ時計アプリ。">
+<meta name="description" content="横向きで使う、カスタマイズできるスタンバイ時計アプリ。時計と天気（今日の移り変わり付き）を表示し、横スワイプで表示を切り替えられます。">
 
 <!-- PWA / ホーム画面アプリ設定 -->
 <link rel="manifest" href="manifest.json">
@@ -32,57 +32,98 @@
     font-family:'Inter',system-ui,sans-serif;
     background:linear-gradient(135deg,var(--bg1),var(--bg2));
     color:var(--fg);
-    display:flex;align-items:center;justify-content:center;
     transition:background .6s ease,color .6s ease;
-    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     user-select:none;-webkit-user-select:none;
   }
-  #dimmer{
-    position:fixed;inset:0;background:#000;pointer-events:none;
-    opacity:var(--dim);transition:opacity .4s ease;z-index:50;
+  #dimmer{position:fixed;inset:0;background:#000;pointer-events:none;opacity:var(--dim);transition:opacity .4s ease;z-index:50;}
+
+  /* 横スワイプのページャ */
+  #pager{
+    display:flex;width:100%;height:100%;
+    overflow-x:auto;overflow-y:hidden;
+    scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
   }
-  #clockWrap{text-align:center;z-index:10;transition:transform .4s ease;}
-  #time{
-    font-family:var(--clockfont);
-    font-weight:600;
-    font-size:calc(22vw * var(--size));
-    line-height:1;letter-spacing:.02em;
-    font-variant-numeric:tabular-nums;
+  #pager::-webkit-scrollbar{display:none;}
+  .slide{
+    flex:0 0 100%;width:100%;height:100%;scroll-snap-align:center;
+    display:flex;align-items:center;justify-content:center;
+    padding:calc(8px + env(safe-area-inset-top)) env(safe-area-inset-right) calc(52px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+  }
+  body:not(.weather-on) .needs-weather{display:none;}
+
+  .stage{display:flex;align-items:center;justify-content:center;gap:min(7vw,90px);width:100%;height:100%;}
+  .clockBlock{text-align:center;}
+  .time{
+    font-family:var(--clockfont);font-weight:600;line-height:1;letter-spacing:.02em;
+    font-variant-numeric:tabular-nums;white-space:nowrap;
     text-shadow:0 0 40px color-mix(in srgb, var(--accent) 35%, transparent);
-    white-space:nowrap;
+    font-size:calc(21vw * var(--size));
   }
-  #time .sec{font-size:.4em;color:var(--accent);margin-left:.1em;font-weight:400;}
-  #time .ampm{font-size:.28em;color:var(--accent);margin-left:.15em;letter-spacing:.05em;vertical-align:top;}
-  #date{
-    margin-top:calc(2.2vh * var(--size));
-    font-size:calc(4vw * var(--size));
-    font-weight:300;opacity:.75;letter-spacing:.08em;
+  .time .sec{font-size:.4em;color:var(--accent);margin-left:.1em;font-weight:400;}
+  .time .ampm{font-size:.28em;color:var(--accent);margin-left:.15em;letter-spacing:.05em;vertical-align:top;}
+  .date{margin-top:calc(2.2vh * var(--size));font-size:calc(3.8vw * var(--size));font-weight:300;opacity:.75;letter-spacing:.08em;}
+  .date .wd{color:var(--accent);margin-left:.5em;font-weight:500;}
+  .slide[data-page="both"] .time{font-size:calc(13vw * var(--size));}
+
+  /* 天気ブロック */
+  .wxBlock{text-align:center;min-width:0;max-width:94vw;}
+  .w-icon{font-size:calc(8vw * var(--size));line-height:1.1;}
+  .w-temp{font-size:calc(8vw * var(--size));font-weight:600;line-height:1;font-variant-numeric:tabular-nums;}
+  .w-desc{font-size:calc(2.8vw * var(--size));opacity:.82;margin-top:.2em;}
+  .w-loc{font-size:calc(2.4vw * var(--size));color:var(--accent);font-weight:500;margin-top:.45em;}
+  .w-hilo{font-size:calc(2.2vw * var(--size));opacity:.65;margin-top:.45em;}
+  .w-sub{font-size:calc(2vw * var(--size));opacity:.55;margin-top:.2em;}
+  .w-msg{font-size:calc(2.4vw * var(--size));opacity:.6;max-width:10em;line-height:1.5;}
+  .hlabel{font-size:calc(1.9vw * var(--size));opacity:.5;margin-top:1em;letter-spacing:.08em;}
+  .hrow{display:flex;gap:calc(1.8vw * var(--size));justify-content:center;margin-top:.55em;overflow-x:auto;max-width:94vw;scrollbar-width:none;padding-bottom:2px;}
+  .hrow::-webkit-scrollbar{display:none;}
+  .hitem{display:flex;flex-direction:column;align-items:center;gap:3px;flex:0 0 auto;}
+  .hh{font-size:calc(1.7vw * var(--size));opacity:.6;}
+  .hi{font-size:calc(3.3vw * var(--size));line-height:1;}
+  .ht{font-size:calc(2.1vw * var(--size));font-weight:500;font-variant-numeric:tabular-nums;}
+  /* 天気のみページは大きめに */
+  .wxBlock.big .w-icon,.wxBlock.big .w-temp{font-size:calc(min(11vw,15vh) * var(--size));}
+  .wxBlock.big .w-desc{font-size:calc(min(3.6vw,4.8vh) * var(--size));}
+  .wxBlock.big .w-loc{font-size:calc(min(3vw,4vh) * var(--size));}
+  .wxBlock.big .w-hilo{font-size:calc(min(2.8vw,3.7vh) * var(--size));}
+  .wxBlock.big .w-sub{font-size:calc(min(2.5vw,3.3vh) * var(--size));}
+  .wxBlock.big .hlabel{font-size:calc(min(2.4vw,3.2vh) * var(--size));margin-top:.6em;}
+  .wxBlock.big .hh{font-size:calc(min(2.2vw,3vh) * var(--size));}
+  .wxBlock.big .hi{font-size:calc(min(4.4vw,6vh) * var(--size));}
+  .wxBlock.big .ht{font-size:calc(min(2.8vw,3.7vh) * var(--size));}
+
+  @media (orientation:portrait){
+    .stage{flex-direction:column;gap:5vh;}
+    .time{font-size:calc(26vw * var(--size));}
+    .slide[data-page="both"] .time{font-size:calc(19vw * var(--size));}
+    .w-icon,.w-temp{font-size:calc(13vw * var(--size));}
+    .w-desc{font-size:calc(4.6vw * var(--size));}
+    .w-loc{font-size:calc(4.2vw * var(--size));}
+    .w-hilo{font-size:calc(3.8vw * var(--size));}
+    .w-sub{font-size:calc(3.4vw * var(--size));}
+    .w-msg{font-size:calc(4.5vw * var(--size));max-width:14em;}
+    .hlabel{font-size:calc(3.4vw * var(--size));}
+    .hh{font-size:calc(3vw * var(--size));}
+    .hi{font-size:calc(6vw * var(--size));}
+    .ht{font-size:calc(3.8vw * var(--size));}
+    .date{font-size:calc(5vw * var(--size));}
+    .wxBlock.big .w-icon,.wxBlock.big .w-temp{font-size:calc(18vw * var(--size));}
+    .wxBlock.big .hi{font-size:calc(7vw * var(--size));}
   }
-  #date .wd{color:var(--accent);margin-left:.5em;font-weight:500;}
-  #tools{
-    position:fixed;top:0;right:0;z-index:60;
-    padding:calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 0 0;
-    display:flex;gap:10px;transition:opacity .5s ease;
-  }
+
+  /* ページ位置ドット */
+  #dots{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:9px;z-index:6;}
+  #dots.hidden{display:none;}
+  #dots span{width:7px;height:7px;border-radius:50%;background:var(--fg);opacity:.25;transition:opacity .2s,transform .2s;cursor:pointer;}
+  #dots span.active{opacity:.9;transform:scale(1.35);}
+
+  #tools{position:fixed;top:0;right:0;z-index:60;padding:calc(14px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 0 0;display:flex;gap:10px;transition:opacity .5s ease;}
   #tools.hidden{opacity:0;pointer-events:none;}
-  .iconbtn{
-    width:46px;height:46px;border-radius:50%;
-    background:rgba(255,255,255,.1);backdrop-filter:blur(10px);
-    border:1px solid rgba(255,255,255,.15);
-    color:var(--fg);font-size:20px;cursor:pointer;
-    display:flex;align-items:center;justify-content:center;transition:background .2s;
-  }
+  .iconbtn{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.1);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.15);color:var(--fg);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s;}
   .iconbtn:active{background:rgba(255,255,255,.25);}
-  #panel{
-    position:fixed;left:0;right:0;bottom:0;z-index:70;
-    background:rgba(20,20,30,.82);backdrop-filter:blur(24px);
-    border-top:1px solid rgba(255,255,255,.12);
-    border-radius:22px 22px 0 0;
-    padding:20px 22px calc(26px + env(safe-area-inset-bottom));
-    transform:translateY(110%);transition:transform .35s cubic-bezier(.3,.9,.3,1);
-    max-height:80vh;overflow-y:auto;color:#fff;
-    box-shadow:0 -10px 40px rgba(0,0,0,.4);
-  }
+
+  #panel{position:fixed;left:0;right:0;bottom:0;z-index:70;background:rgba(20,20,30,.82);backdrop-filter:blur(24px);border-top:1px solid rgba(255,255,255,.12);border-radius:22px 22px 0 0;padding:20px 22px calc(26px + env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .35s cubic-bezier(.3,.9,.3,1);max-height:82vh;overflow-y:auto;color:#fff;box-shadow:0 -10px 40px rgba(0,0,0,.4);}
   #panel.open{transform:translateY(0);}
   #panel h2{font-size:16px;font-weight:700;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;}
   #panel .sub{font-size:12px;opacity:.55;margin-bottom:18px;}
@@ -90,7 +131,7 @@
   .row{margin-bottom:20px;}
   .row-label{font-size:13px;opacity:.85;margin-bottom:9px;display:block;font-weight:500;}
   .swatches{display:flex;gap:10px;flex-wrap:wrap;}
-  .swatch{width:40px;height:40px;border-radius:12px;cursor:pointer;border:2px solid transparent;transition:transform .15s,border-color .15s;position:relative;}
+  .swatch{width:40px;height:40px;border-radius:12px;cursor:pointer;border:2px solid transparent;transition:transform .15s,border-color .15s;}
   .swatch:active{transform:scale(.9);}
   .swatch.active{border-color:#fff;transform:scale(1.08);}
   .chips{display:flex;gap:8px;flex-wrap:wrap;}
@@ -103,21 +144,39 @@
   .switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s;}
   .switch.on::after{transform:translateX(20px);}
   input[type=range]{width:100%;accent-color:var(--accent);height:26px;}
+  input[type=text]{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:14px;}
+  input[type=text]::placeholder{color:rgba(255,255,255,.4);}
+  .btn{padding:10px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);color:#fff;font-size:13px;cursor:pointer;white-space:nowrap;}
+  .btn:active{background:rgba(255,255,255,.22);}
   .hint{font-size:11px;opacity:.5;margin-top:5px;line-height:1.5;}
   #wakeStatus{font-size:11px;margin-top:6px;opacity:.7;}
-  .tab-hint{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-size:11px;opacity:.3;z-index:5;transition:opacity .5s;}
+  #wxSettings{margin-top:10px;}
+  #wxCurrentLoc{font-size:12px;opacity:.8;margin-top:8px;}
+  .tab-hint{position:fixed;bottom:calc(30px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-size:11px;opacity:.3;z-index:5;transition:opacity .5s;text-align:center;white-space:nowrap;}
   .tab-hint.hidden{opacity:0;}
+  body:not(.weather-on) .swipe-hint{display:none;}
 </style>
 </head>
 <body>
   <div id="dimmer"></div>
 
-  <div id="clockWrap">
-    <div id="time">00:00</div>
-    <div id="date"></div>
+  <div id="pager">
+    <section class="slide" data-page="clock">
+      <div class="clockBlock"><div class="time jsTime">00:00</div><div class="date jsDate"></div></div>
+    </section>
+    <section class="slide needs-weather" data-page="both">
+      <div class="stage">
+        <div class="clockBlock"><div class="time jsTime">00:00</div><div class="date jsDate"></div></div>
+        <div class="wxBlock" id="wxBoth"></div>
+      </div>
+    </section>
+    <section class="slide needs-weather" data-page="weather">
+      <div class="wxBlock big" id="wxOnly"></div>
+    </section>
   </div>
 
-  <div class="tab-hint" id="tabHint">画面をタップで設定を表示</div>
+  <div id="dots" class="hidden"></div>
+  <div class="tab-hint" id="tabHint">画面をタップで設定<span class="swipe-hint"> ・ 横スワイプで切り替え</span></div>
 
   <div id="tools" class="hidden">
     <button class="iconbtn" id="fsBtn" title="全画面">⛶</button>
@@ -150,6 +209,21 @@
     <div class="row"><div class="toggle"><span>日付を表示</span><div class="switch" id="dateSwitch"></div></div></div>
     <div class="row"><div class="toggle"><span>曜日を表示</span><div class="switch" id="wdSwitch"></div></div></div>
 
+    <!-- 天気設定 -->
+    <div class="row">
+      <div class="toggle"><span>天気を表示</span><div class="switch" id="wxSwitch"></div></div>
+      <div id="wxSettings">
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <input type="text" id="cityInput" placeholder="都市をローマ字で (例: Tokyo)" autocomplete="off">
+          <button class="btn" id="citySearchBtn">検索</button>
+        </div>
+        <div id="cityResults" class="chips" style="margin-top:10px;"></div>
+        <button class="btn" id="geoBtn" style="margin-top:10px;">現在地を使う</button>
+        <div id="wxCurrentLoc"></div>
+        <div class="hint">天気はOpen-Meteo（APIキー不要の無料サービス）を使っています。<br>天気をオンにすると、横スワイプで「時計のみ / 時計＋天気 / 天気のみ」を切り替えられます。</div>
+      </div>
+    </div>
+
     <div class="row">
       <span class="row-label">文字の大きさ</span>
       <input type="range" id="sizeRange" min="0.6" max="1.4" step="0.05" value="1">
@@ -158,7 +232,7 @@
     <div class="row">
       <span class="row-label">画面の明るさ</span>
       <input type="range" id="dimRange" min="0" max="0.75" step="0.05" value="0">
-      <div class="hint">夜に暗くしたい時に下げてください🌙</div>
+      <div class="hint">夜に暗くしたい時に下げてください。</div>
     </div>
 
     <div class="row">
@@ -168,7 +242,7 @@
     </div>
 
     <div class="hint" style="text-align:center;margin-top:10px;">
-      ホーム画面に追加すると、独立したアプリとして全画面で使えます✨<br>
+      ホーム画面に追加すると、独立したアプリとして全画面で使えます。<br>
       Safariの共有ボタン → 「ホーム画面に追加」
     </div>
   </div>
@@ -187,7 +261,6 @@
     {name:'ネオン',       bg1:'#0d0221', bg2:'#190b38', fg:'#ffffff', accent:'#ff3cac'},
     {name:'オーシャン',   bg1:'#0a2540', bg2:'#041c32', fg:'#eaf6ff', accent:'#4cc9f0'}
   ];
-
   var FONTS = [
     {name:'ベーシック', css:"'Inter',system-ui,sans-serif"},
     {name:'デジタル',   css:"'Orbitron',sans-serif"},
@@ -195,16 +268,24 @@
     {name:'まるっと',   css:"'Quicksand',sans-serif"},
     {name:'ゴツめ',     css:"'Zen Dots',sans-serif"}
   ];
-
   var WD = ['日','月','火','水','木','金','土'];
 
-  var defaults = {theme:0, font:0, fmt:'24', sec:false, date:true, wd:true, size:1, dim:0, wake:true};
-  var cfg = defaults;
-  try{
-    var saved = localStorage.getItem('standbyClock');
-    if(saved){ cfg = Object.assign({}, defaults, JSON.parse(saved)); }
-  }catch(e){}
+  function wcodeInfo(c){
+    var m = {
+      0:['☀️','快晴'],1:['🌤️','晴れ'],2:['⛅','晴れ時々曇り'],3:['☁️','曇り'],
+      45:['🌫️','霧'],48:['🌫️','霧'],
+      51:['🌦️','霧雨'],53:['🌦️','霧雨'],55:['🌦️','霧雨'],56:['🌧️','着氷性の霧雨'],57:['🌧️','着氷性の霧雨'],
+      61:['🌧️','小雨'],63:['🌧️','雨'],65:['🌧️','強い雨'],66:['🌧️','みぞれ'],67:['🌧️','みぞれ'],
+      71:['❄️','小雪'],73:['❄️','雪'],75:['❄️','大雪'],77:['❄️','細氷'],
+      80:['🌦️','にわか雨'],81:['🌦️','にわか雨'],82:['⛈️','激しいにわか雨'],85:['🌨️','にわか雪'],86:['🌨️','にわか雪'],
+      95:['⛈️','雷雨'],96:['⛈️','雷雨（ひょう）'],99:['⛈️','雷雨（ひょう）']
+    };
+    return m[c] || ['🌡️','—'];
+  }
 
+  var defaults = {theme:0, font:0, fmt:'24', sec:false, date:true, wd:true, size:1, dim:0, wake:true, weatherOn:false, loc:null, page:1};
+  var cfg = defaults;
+  try{ var saved = localStorage.getItem('standbyClock'); if(saved){ cfg = Object.assign({}, defaults, JSON.parse(saved)); } }catch(e){}
   function save(){ try{ localStorage.setItem('standbyClock', JSON.stringify(cfg)); }catch(e){} }
 
   var root = document.documentElement;
@@ -212,27 +293,20 @@
 
   function applyTheme(){
     var t = THEMES[cfg.theme] || THEMES[0];
-    root.style.setProperty('--bg1', t.bg1);
-    root.style.setProperty('--bg2', t.bg2);
-    root.style.setProperty('--fg', t.fg);
-    root.style.setProperty('--accent', t.accent);
+    root.style.setProperty('--bg1', t.bg1); root.style.setProperty('--bg2', t.bg2);
+    root.style.setProperty('--fg', t.fg); root.style.setProperty('--accent', t.accent);
     if(themeColorMeta) themeColorMeta.setAttribute('content', t.bg1);
   }
-  function applyFont(){
-    var f = FONTS[cfg.font] || FONTS[0];
-    root.style.setProperty('--clockfont', f.css);
-  }
+  function applyFont(){ var f = FONTS[cfg.font] || FONTS[0]; root.style.setProperty('--clockfont', f.css); }
   function applyAll(){
     applyTheme(); applyFont();
     root.style.setProperty('--size', cfg.size);
     root.style.setProperty('--dim', cfg.dim);
-    renderControls(); tick();
+    renderControls(); updatePager(); tick();
   }
 
-  var timeEl = document.getElementById('time');
-  var dateEl = document.getElementById('date');
+  // ===== 時計 =====
   function pad(n){ return (n<10?'0':'')+n; }
-
   function tick(){
     var now = new Date();
     var h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
@@ -241,16 +315,134 @@
     var html = pad(h) + ':' + pad(m);
     if(cfg.sec){ html += '<span class="sec">' + pad(s) + '</span>'; }
     if(ampm){ html += '<span class="ampm">' + ampm + '</span>'; }
-    timeEl.innerHTML = html;
+    var dstr = '';
     if(cfg.date){
-      dateEl.style.display = '';
-      var dstr = (now.getMonth()+1) + '月' + now.getDate() + '日';
+      dstr = (now.getMonth()+1) + '月' + now.getDate() + '日';
       if(cfg.wd){ dstr += '<span class="wd">' + WD[now.getDay()] + '</span>'; }
-      dateEl.innerHTML = dstr;
-    }else{ dateEl.style.display = 'none'; }
+    }
+    [].forEach.call(document.querySelectorAll('.jsTime'), function(el){ el.innerHTML = html; });
+    [].forEach.call(document.querySelectorAll('.jsDate'), function(el){ el.style.display = cfg.date?'':'none'; el.innerHTML = dstr; });
   }
   setInterval(tick, 500);
 
+  // ===== 天気 =====
+  var wxBoth = document.getElementById('wxBoth');
+  var wxOnly = document.getElementById('wxOnly');
+  var wxCache = null;
+  try{ var wc = localStorage.getItem('standbyWeather'); if(wc){ wxCache = JSON.parse(wc); } }catch(e){}
+
+  function setWeatherLoading(){
+    var html = '<div class="w-msg">天気を読み込み中…</div>';
+    wxBoth.innerHTML = html; wxOnly.innerHTML = html;
+  }
+  function currentHTML(d, locName, withDetail){
+    var info = wcodeInfo(d.weather_code);
+    var h = '';
+    h += '<div class="w-icon">' + info[0] + '</div>';
+    h += '<div class="w-temp">' + Math.round(d.temperature_2m) + '°</div>';
+    h += '<div class="w-desc">' + info[1] + '</div>';
+    h += '<div class="w-loc">' + locName + '</div>';
+    if(withDetail){
+      if(d.tmax!=null && d.tmin!=null){ h += '<div class="w-hilo">最高 ' + Math.round(d.tmax) + '° / 最低 ' + Math.round(d.tmin) + '°</div>'; }
+      var sub = [];
+      if(d.apparent_temperature!=null) sub.push('体感 ' + Math.round(d.apparent_temperature) + '°');
+      if(d.relative_humidity_2m!=null) sub.push('湿度 ' + d.relative_humidity_2m + '%');
+      if(sub.length) h += '<div class="w-sub">' + sub.join(' · ') + '</div>';
+    }
+    return h;
+  }
+  function transitionHTML(hourly){
+    if(!hourly || !hourly.length) return '';
+    var s = '<div class="hlabel">今日の移り変わり</div><div class="hrow">';
+    hourly.forEach(function(x){ s += '<div class="hitem"><span class="hh">'+x.label+'</span><span class="hi">'+x.icon+'</span><span class="ht">'+x.temp+'°</span></div>'; });
+    s += '</div>';
+    return s;
+  }
+  function renderWeather(d, locName){
+    wxBoth.innerHTML = currentHTML(d, locName, false) + transitionHTML(d.hourly);
+    wxOnly.innerHTML = currentHTML(d, locName, true) + transitionHTML(d.hourly);
+  }
+
+  function buildHourly(j){
+    try{
+      if(!j.hourly || !j.hourly.time) return [];
+      var today = (j.current && j.current.time) ? j.current.time.slice(0,10) : j.hourly.time[0].slice(0,10);
+      var hours = [6,9,12,15,18,21], out = [];
+      hours.forEach(function(H){
+        var idx = j.hourly.time.indexOf(today + 'T' + pad(H) + ':00');
+        if(idx >= 0){ out.push({label: H + '時', icon: wcodeInfo(j.hourly.weather_code[idx])[0], temp: Math.round(j.hourly.temperature_2m[idx])}); }
+      });
+      return out;
+    }catch(e){ return []; }
+  }
+
+  function fetchWeather(){
+    if(!(cfg.weatherOn && cfg.loc)) return;
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + cfg.loc.lat + '&longitude=' + cfg.loc.lon +
+      '&current=temperature_2m,weather_code,apparent_temperature,relative_humidity_2m' +
+      '&daily=temperature_2m_max,temperature_2m_min' +
+      '&hourly=temperature_2m,weather_code&timezone=auto&forecast_days=1';
+    fetch(url).then(function(r){ return r.json(); }).then(function(j){
+      var cur = j.current || {};
+      var data = {
+        temperature_2m: cur.temperature_2m, weather_code: cur.weather_code,
+        apparent_temperature: cur.apparent_temperature, relative_humidity_2m: cur.relative_humidity_2m,
+        tmax: j.daily && j.daily.temperature_2m_max ? j.daily.temperature_2m_max[0] : null,
+        tmin: j.daily && j.daily.temperature_2m_min ? j.daily.temperature_2m_min[0] : null,
+        hourly: buildHourly(j)
+      };
+      wxCache = {data:data, ts:Date.now()};
+      try{ localStorage.setItem('standbyWeather', JSON.stringify(wxCache)); }catch(e){}
+      if(cfg.weatherOn && cfg.loc) renderWeather(data, cfg.loc.name);
+    }).catch(function(){
+      if(!(wxCache && wxCache.data)){ var m='<div class="w-msg">天気を取得できませんでした。通信状況を確認してください。</div>'; wxBoth.innerHTML=m; wxOnly.innerHTML=m; }
+    });
+  }
+  setInterval(fetchWeather, 15*60*1000);
+
+  // ===== ページャ（スワイプ切り替え）=====
+  var pager = document.getElementById('pager');
+  var dotsEl = document.getElementById('dots');
+  function pageCount(){ return (cfg.weatherOn && cfg.loc) ? 3 : 1; }
+  function currentPage(){ return pager.clientWidth ? Math.round(pager.scrollLeft / pager.clientWidth) : 0; }
+  function updateDotsActive(i){ [].forEach.call(dotsEl.children, function(el,j){ el.classList.toggle('active', j===i); }); }
+  function goToPage(i, smooth){
+    var n = pageCount(); if(i>=n) i=n-1; if(i<0) i=0;
+    pager.scrollTo({left: i*pager.clientWidth, behavior: smooth?'smooth':'auto'});
+    updateDotsActive(i);
+  }
+  function rebuildDots(){
+    var n = pageCount();
+    dotsEl.classList.toggle('hidden', n<=1);
+    dotsEl.innerHTML = '';
+    for(var i=0;i<n;i++){
+      var s = document.createElement('span'); s.dataset.i = i;
+      s.onclick = (function(idx){ return function(e){ e.stopPropagation(); goToPage(idx,true); }; })(i);
+      dotsEl.appendChild(s);
+    }
+    updateDotsActive(currentPage());
+  }
+  function updatePager(){
+    document.body.classList.toggle('weather-on', !!(cfg.weatherOn && cfg.loc));
+    rebuildDots();
+    var target = (cfg.weatherOn && cfg.loc) ? (cfg.page!=null?cfg.page:1) : 0;
+    requestAnimationFrame(function(){ goToPage(target, false); });
+    if(cfg.weatherOn && cfg.loc){
+      if(wxCache && wxCache.data) renderWeather(wxCache.data, cfg.loc.name); else setWeatherLoading();
+    }
+  }
+  var scrollTimer;
+  pager.addEventListener('scroll', function(){
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(function(){
+      var p = currentPage(); updateDotsActive(p);
+      if(cfg.weatherOn && cfg.loc){ cfg.page = p; save(); }
+    }, 120);
+  });
+  window.addEventListener('resize', function(){ goToPage(currentPage(), false); });
+  window.addEventListener('orientationchange', function(){ setTimeout(function(){ goToPage(currentPage(), false); }, 250); });
+
+  // ===== コントロール描画 =====
   function renderControls(){
     var tw = document.getElementById('themes'); tw.innerHTML = '';
     THEMES.forEach(function(t,i){
@@ -267,18 +459,24 @@
       var c = document.createElement('div');
       c.className = 'chip' + (i===cfg.font?' active':'');
       c.textContent = f.name;
-      c.onclick = function(){ cfg.font=i; save(); applyFont();
-        [].forEach.call(fw.children,function(el,j){el.classList.toggle('active',j===i);}); };
+      c.onclick = function(){ cfg.font=i; save(); applyFont(); [].forEach.call(fw.children,function(el,j){el.classList.toggle('active',j===i);}); };
       fw.appendChild(c);
     });
     [].forEach.call(document.querySelectorAll('#formats .chip'), function(el){
       el.classList.toggle('active', el.dataset.fmt===cfg.fmt);
-      el.onclick = function(){ cfg.fmt=el.dataset.fmt; save(); tick();
-        [].forEach.call(document.querySelectorAll('#formats .chip'),function(e){e.classList.toggle('active',e.dataset.fmt===cfg.fmt);}); };
+      el.onclick = function(){ cfg.fmt=el.dataset.fmt; save(); tick(); [].forEach.call(document.querySelectorAll('#formats .chip'),function(e){e.classList.toggle('active',e.dataset.fmt===cfg.fmt);}); };
     });
     setSwitch('secSwitch','sec'); setSwitch('dateSwitch','date'); setSwitch('wdSwitch','wd');
     document.getElementById('sizeRange').value = cfg.size;
     document.getElementById('dimRange').value = cfg.dim;
+    var wxSw = document.getElementById('wxSwitch');
+    wxSw.classList.toggle('on', !!cfg.weatherOn);
+    wxSw.onclick = function(){
+      cfg.weatherOn = !cfg.weatherOn; wxSw.classList.toggle('on', cfg.weatherOn); save();
+      updatePager();
+      if(cfg.weatherOn && cfg.loc) fetchWeather();
+    };
+    updateCurrentLocLabel();
   }
   function markActive(wrap,i){ [].forEach.call(wrap.children,function(el,j){el.classList.toggle('active',j===i);}); }
   function setSwitch(id,key){
@@ -289,19 +487,61 @@
   document.getElementById('sizeRange').oninput = function(){ cfg.size = parseFloat(this.value); root.style.setProperty('--size',cfg.size); save(); };
   document.getElementById('dimRange').oninput = function(){ cfg.dim = parseFloat(this.value); root.style.setProperty('--dim',cfg.dim); save(); };
 
+  // ===== 都市検索 =====
+  var cityInput = document.getElementById('cityInput');
+  var cityResults = document.getElementById('cityResults');
+  var wxCurrentLoc = document.getElementById('wxCurrentLoc');
+  function updateCurrentLocLabel(){ wxCurrentLoc.textContent = cfg.loc ? ('現在の設定: ' + cfg.loc.name) : '都市が未設定です'; }
+
+  function doSearch(){
+    var q = cityInput.value.trim(); if(!q){ return; }
+    cityResults.innerHTML = '<div class="hint" style="opacity:.6">検索中…</div>';
+    var url = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(q) + '&count=5&language=ja&format=json';
+    fetch(url).then(function(r){ return r.json(); }).then(function(j){
+      cityResults.innerHTML = '';
+      var res = j.results || [];
+      if(!res.length){ cityResults.innerHTML = '<div class="hint" style="opacity:.6">見つかりませんでした。ローマ字で試してください（例: Tokyo, Osaka）</div>'; return; }
+      res.forEach(function(r){
+        var label = r.name + (r.admin1 && r.admin1!==r.name ? '（'+r.admin1+'）' : '') + ' · ' + (r.country||'');
+        var chip = document.createElement('div'); chip.className = 'chip'; chip.textContent = label;
+        chip.onclick = function(){ selectLoc({name:r.name, lat:r.latitude, lon:r.longitude}); };
+        cityResults.appendChild(chip);
+      });
+    }).catch(function(){ cityResults.innerHTML = '<div class="hint" style="opacity:.6">検索に失敗しました。通信状況を確認してください。</div>'; });
+  }
+  function selectLoc(loc){
+    cfg.loc = loc;
+    if(!cfg.weatherOn){ cfg.weatherOn = true; document.getElementById('wxSwitch').classList.add('on'); }
+    cfg.page = 1; save();
+    cityResults.innerHTML = ''; cityInput.value = '';
+    updateCurrentLocLabel();
+    wxCache = null; try{ localStorage.removeItem('standbyWeather'); }catch(e){}
+    updatePager(); setWeatherLoading(); fetchWeather();
+  }
+  document.getElementById('citySearchBtn').onclick = doSearch;
+  cityInput.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); doSearch(); } });
+  document.getElementById('geoBtn').onclick = function(){
+    if(!('geolocation' in navigator)){ wxCurrentLoc.textContent = 'この端末では現在地を取得できません'; return; }
+    wxCurrentLoc.textContent = '現在地を取得中…（許可を求められたら「許可」を押してください）';
+    navigator.geolocation.getCurrentPosition(function(pos){
+      selectLoc({name:'現在地', lat:+pos.coords.latitude.toFixed(4), lon:+pos.coords.longitude.toFixed(4)});
+    }, function(){ wxCurrentLoc.textContent = '現在地を取得できませんでした。都市名で検索してください。'; }, {timeout:10000, maximumAge:600000});
+  };
+
+  // ===== パネル / ツール =====
   var panel = document.getElementById('panel');
   var tools = document.getElementById('tools');
   var tabHint = document.getElementById('tabHint');
   var hideTimer;
   function showTools(){
-    tools.classList.remove('hidden');
-    tabHint.classList.add('hidden');
+    tools.classList.remove('hidden'); tabHint.classList.add('hidden');
     clearTimeout(hideTimer);
     hideTimer = setTimeout(function(){ if(!panel.classList.contains('open')) tools.classList.add('hidden'); }, 4000);
   }
   document.body.addEventListener('click', function(e){
     if(panel.classList.contains('open')) return;
     if(e.target.closest('#tools')) return;
+    if(e.target.closest('#dots')) return;
     showTools();
   });
   document.getElementById('gearBtn').onclick = function(e){ e.stopPropagation(); panel.classList.add('open'); };
@@ -314,6 +554,7 @@
     }catch(err){}
   };
 
+  // ===== Wake Lock =====
   var wakeLock = null;
   var wakeStatus = document.getElementById('wakeStatus');
   var wakeSwitch = document.getElementById('wakeSwitch');
@@ -328,20 +569,16 @@
   }
   async function releaseWake(){ try{ if(wakeLock){ await wakeLock.release(); wakeLock=null; } }catch(e){} updateWakeStatus('オフ'); }
   wakeSwitch.classList.toggle('on', cfg.wake);
-  wakeSwitch.onclick = function(){
-    cfg.wake = !cfg.wake; wakeSwitch.classList.toggle('on',cfg.wake); save();
-    if(cfg.wake) requestWake(); else releaseWake();
-  };
-  document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible' && cfg.wake){ requestWake(); } });
+  wakeSwitch.onclick = function(){ cfg.wake = !cfg.wake; wakeSwitch.classList.toggle('on',cfg.wake); save(); if(cfg.wake) requestWake(); else releaseWake(); };
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible'){ if(cfg.wake) requestWake(); fetchWeather(); } });
 
+  // ===== 起動 =====
   applyAll();
   if(cfg.wake) requestWake(); else updateWakeStatus('オフ');
+  if(cfg.weatherOn && cfg.loc) fetchWeather();
 
-  // Service Worker 登録（オフラインでも動くように）
   if('serviceWorker' in navigator){
-    window.addEventListener('load', function(){
-      navigator.serviceWorker.register('sw.js').catch(function(){});
-    });
+    window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   }
 })();
 </script>
