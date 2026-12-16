@@ -28,11 +28,14 @@
   }
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
   html,body{height:100%;overflow:hidden;}
+  /* 背景はルート(html)に敷いて、縦画面でもセーフエリア含め全画面を覆う */
+  html{background:var(--bg2);transition:background .6s ease;}
+  html::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(135deg,var(--bg1),var(--bg2));transition:background .6s ease;}
   body{
     font-family:'Inter',system-ui,sans-serif;
-    background:linear-gradient(135deg,var(--bg1),var(--bg2));
+    background:transparent;
     color:var(--fg);
-    transition:background .6s ease,color .6s ease;
+    transition:color .6s ease;
     user-select:none;-webkit-user-select:none;
   }
   #dimmer{position:fixed;inset:0;background:#000;pointer-events:none;opacity:var(--dim);transition:opacity .4s ease;z-index:50;}
@@ -62,29 +65,31 @@
   }
   .time .sec{font-size:.4em;color:var(--accent);margin-left:.1em;font-weight:400;}
   .time .ampm{font-size:.28em;color:var(--accent);margin-left:.15em;letter-spacing:.05em;vertical-align:top;}
-  .date{font-family:var(--clockfont);margin-top:calc(2.2vh * var(--size) + 3mm);font-size:calc(3.8vw * var(--size));font-weight:400;opacity:.78;letter-spacing:.04em;}
+  .date{font-family:var(--clockfont);margin-top:calc(2.2vh * var(--size));font-size:calc(3.8vw * var(--size) - 2pt);font-weight:400;opacity:.78;letter-spacing:.04em;}
   .date .wd{color:var(--accent);font-weight:500;}
   .slide[data-page="both"] .time{font-size:calc(10vw * var(--size));}
   .clockBlock{transform:translateY(calc(3.5vh + 9mm));}
   .slide[data-page="both"] .stage{gap:0;transform:translateY(3vh);}
   .slide[data-page="both"] .clockBlock{flex:3 1 0;min-width:0;transform:translateY(9mm);display:flex;flex-direction:column;align-items:center;justify-content:center;}
-  .slide[data-page="both"] .wxBlock{flex:1 1 0;min-width:0;}
+  .slide[data-page="both"] .wxBlock{flex:1 1 0;min-width:0;position:relative;transform:translateY(9mm);}
   /* 天気が「両方」表示のときだけ時計:天気を3:2にする */
   body.wxmode-both .slide[data-page="both"] .wxBlock{flex:2 1 0;}
 
   /* 天気ブロック */
-  .wxBlock{text-align:center;min-width:0;max-width:94vw;padding:2.4vh 2.6vw;box-sizing:border-box;}
+  .wxBlock{text-align:center;min-width:0;max-width:94vw;padding:2.4vh 2.6vw;box-sizing:border-box;transform:translateY(8mm);}
   .w-icon{font-size:calc(6.8vw * var(--size) * var(--nowscale));line-height:1.1;}
   .w-temp{font-size:calc(6.8vw * var(--size) * var(--nowscale));font-weight:600;line-height:1;font-variant-numeric:tabular-nums;}
   .w-desc{font-size:calc(2.5vw * var(--size) * var(--nowscale));opacity:.82;margin-top:.2em;}
   .w-loc{font-size:calc(2.2vw * var(--size));color:var(--accent);font-weight:500;margin-top:.45em;}
   .w-loc-below{margin-top:.9em;}
+  /* 2画面時：東京都などの地名は絶対配置にして、今の天気＋移り変わりを時計の中央に合わせる */
+  .slide[data-page="both"] .w-loc-below{position:absolute;left:0;right:0;top:100%;margin-top:.5em;}
   .w-hilo{font-size:calc(2vw * var(--size) * var(--nowscale));opacity:.65;margin-top:.45em;}
   .w-sub{font-size:calc(1.85vw * var(--size) * var(--nowscale));opacity:.55;margin-top:.2em;}
   /* 「両方」表示のとき今の天気を2/3に */
   .wxBlock.nowsmall{--nowscale:.67;}
   /* 天気のみページ・「両方」表示：今の天気(左)＋移り変わり(右)の横並び、場所は画面下中央 */
-  .wxBlock.big.nowsmall{display:flex;flex-direction:column;width:100%;height:100%;}
+  .wxBlock.big.nowsmall{display:flex;flex-direction:column;width:100%;height:calc(100% - 8mm);}
   .wxBlock.big.nowsmall .wx-split{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:min(5vw,64px);width:100%;}
   .wxBlock.big.nowsmall .wx-now-col{flex:0 0 auto;}
   .wxBlock.big.nowsmall .wx-fc-col{flex:0 0 auto;width:min(52vw,560px);max-width:60%;}
@@ -104,7 +109,7 @@
   /* 時計＋天気の2画面も、今の天気(左)＋移り変わり(右)の横並びにする */
   .slide[data-page="both"] .wx-split{display:flex;align-items:center;justify-content:center;gap:min(2.5vw,22px);width:100%;}
   .slide[data-page="both"] .wx-now-col{flex:0 0 auto;min-width:0;}
-  .slide[data-page="both"] .wx-fc-col{flex:0 1 auto;min-width:0;max-width:70%;}
+  .slide[data-page="both"] .wx-fc-col{flex:0 0 auto;min-width:0;width:min(34vw,280px);max-width:70%;}
   .slide[data-page="both"] .wx-fc-col .hrow{margin-top:0;}
   .hrow::-webkit-scrollbar{display:none;}
   .hitem{display:flex;flex-direction:column;align-items:center;gap:3px;flex:0 0 auto;}
@@ -116,6 +121,17 @@
   .hday span{writing-mode:vertical-rl;font-size:calc(1.4vw * var(--size));color:var(--accent);font-weight:600;letter-spacing:.08em;border-left:1px solid color-mix(in srgb, var(--accent) 45%, transparent);padding-left:.4em;line-height:1;}
   .slide[data-page="both"] .hday span{font-size:calc(1.2vw * var(--size));}
   .wxBlock.big .hday span{font-size:calc(min(2vw,2.7vh) * var(--size));}
+  /* 今日/明日が段の上下で分かれるとき：段の間に横書きの「明日」 */
+  .hgroup{display:flex;flex-direction:column;align-items:stretch;width:100%;row-gap:1vh;}
+  .hgroup .hrow{margin-top:0;}
+  .slide[data-page="both"] .hgroup .hrow{justify-content:flex-start;}
+  .wxBlock.big .hgroup .hrow{justify-content:flex-start;}
+  .wxBlock.big.nowsmall .wx-fc-col .hgroup .hrow{justify-content:flex-start;}
+  .hday-h{display:flex;align-items:center;gap:.6em;width:100%;}
+  .hday-h span{font-size:calc(1.4vw * var(--size));color:var(--accent);font-weight:600;letter-spacing:.1em;white-space:nowrap;line-height:1;}
+  .hday-h::after{content:"";flex:1 1 auto;height:1px;background:color-mix(in srgb, var(--accent) 35%, transparent);}
+  .slide[data-page="both"] .hday-h span{font-size:calc(1.15vw * var(--size));}
+  .wxBlock.big .hday-h span{font-size:calc(min(2vw,2.7vh) * var(--size));}
   /* 天気のみページは大きめに */
   .wxBlock.big{padding:3vh 5vw;}
   .wxBlock.big .w-icon,.wxBlock.big .w-temp{font-size:calc(min(9.5vw,13vh) * var(--size) * var(--nowscale));}
@@ -423,13 +439,25 @@
     }
     return h;
   }
+  function hcell(x){ return '<div class="hitem"><span class="hh">'+x.label+'</span><span class="hi">'+x.icon+'</span><span class="ht">'+x.temp+'°</span></div>'; }
   function transitionHTML(hourly){
     if(!hourly || !hourly.length) return '';
+    var today = [], tomo = [];
+    hourly.forEach(function(x){ (x.tomorrow ? tomo : today).push(x); });
+    // 今日・明日がそれぞれ1段(5個以内)に収まるときは、段の間に「明日」を横書きで入れる
+    if(today.length && tomo.length && today.length<=5 && tomo.length<=5){
+      return '<div class="hgroup">' +
+        '<div class="hrow">' + today.map(hcell).join('') + '</div>' +
+        '<div class="hday-h"><span>明日</span></div>' +
+        '<div class="hrow">' + tomo.map(hcell).join('') + '</div>' +
+      '</div>';
+    }
+    // それ以外は1段に並べ、切り替わり位置に縦書きの「明日」を挿入
     var s = '<div class="hrow">';
     var shownDay = false;
     hourly.forEach(function(x){
       if(x.tomorrow && !shownDay){ s += '<div class="hday"><span>明日</span></div>'; shownDay = true; }
-      s += '<div class="hitem"><span class="hh">'+x.label+'</span><span class="hi">'+x.icon+'</span><span class="ht">'+x.temp+'°</span></div>';
+      s += hcell(x);
     });
     s += '</div>';
     return s;
