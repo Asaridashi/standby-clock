@@ -1,7 +1,7 @@
 // Standby Clock - Service Worker
 // アプリのファイルをキャッシュして、オフラインでも開けるようにします。
 // アプリを更新したら、下の CACHE の数字 (v1 → v2 ...) を上げてください。
-const CACHE = 'standby-clock-v7';
+const CACHE = 'standby-clock-v10';
 const ASSETS = [
   './',
   './index.html',

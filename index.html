@@ -58,16 +58,16 @@
     font-family:var(--clockfont);font-weight:600;line-height:1;letter-spacing:.02em;
     font-variant-numeric:tabular-nums;white-space:nowrap;
     text-shadow:0 0 40px color-mix(in srgb, var(--accent) 35%, transparent);
-    font-size:calc(21vw * var(--size));
+    font-size:calc(16vw * var(--size));
   }
   .time .sec{font-size:.4em;color:var(--accent);margin-left:.1em;font-weight:400;}
   .time .ampm{font-size:.28em;color:var(--accent);margin-left:.15em;letter-spacing:.05em;vertical-align:top;}
-  .date{margin-top:calc(2.2vh * var(--size));font-size:calc(3.8vw * var(--size));font-weight:300;opacity:.75;letter-spacing:.08em;}
-  .date .wd{color:var(--accent);margin-left:.5em;font-weight:500;}
-  .slide[data-page="both"] .time{font-size:calc(13vw * var(--size));}
-  .clockBlock{transform:translateY(3.5vh);}
+  .date{font-family:var(--clockfont);margin-top:calc(2.2vh * var(--size) + 6mm);font-size:calc(3.8vw * var(--size));font-weight:400;opacity:.78;letter-spacing:.04em;}
+  .date .wd{color:var(--accent);font-weight:500;}
+  .slide[data-page="both"] .time{font-size:calc(10vw * var(--size));}
+  .clockBlock{transform:translateY(calc(3.5vh + 3mm));}
   .slide[data-page="both"] .stage{gap:0;transform:translateY(3vh);}
-  .slide[data-page="both"] .clockBlock{flex:3 1 0;min-width:0;transform:none;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .slide[data-page="both"] .clockBlock{flex:3 1 0;min-width:0;transform:translateY(3mm);display:flex;flex-direction:column;align-items:center;justify-content:center;}
   .slide[data-page="both"] .wxBlock{flex:1 1 0;min-width:0;}
 
   /* 天気ブロック */
@@ -82,6 +82,12 @@
   .hlabel{font-size:calc(1.75vw * var(--size));opacity:.5;margin-top:1em;letter-spacing:.08em;}
   .hrow{display:flex;gap:calc(1.6vw * var(--size));justify-content:flex-start;margin-top:.55em;overflow-x:auto;max-width:94vw;scrollbar-width:none;padding-bottom:2px;}
   .wxBlock.big .hrow{justify-content:center;}
+  /* 時計＋天気の2画面では、移り変わりを2段(1行5個)で折り返してスクロール不要にする */
+  .slide[data-page="both"] .hrow{flex-wrap:wrap;justify-content:center;overflow:visible;max-width:100%;column-gap:calc(0.4vw * var(--size));row-gap:1.3vh;margin-top:.7em;}
+  .slide[data-page="both"] .hrow .hitem{flex:0 0 18%;gap:1px;}
+  .slide[data-page="both"] .hh{font-size:calc(1.25vw * var(--size));}
+  .slide[data-page="both"] .hi{font-size:calc(2.3vw * var(--size));}
+  .slide[data-page="both"] .ht{font-size:calc(1.5vw * var(--size));}
   .hrow::-webkit-scrollbar{display:none;}
   .hitem{display:flex;flex-direction:column;align-items:center;gap:3px;flex:0 0 auto;}
   .hh{font-size:calc(1.55vw * var(--size));opacity:.6;}
@@ -101,8 +107,8 @@
 
   @media (orientation:portrait){
     .stage{flex-direction:column;gap:5vh;}
-    .time{font-size:calc(26vw * var(--size));}
-    .slide[data-page="both"] .time{font-size:calc(19vw * var(--size));}
+    .time{font-size:calc(20vw * var(--size));}
+    .slide[data-page="both"] .time{font-size:calc(14vw * var(--size));}
     .w-icon,.w-temp{font-size:calc(13vw * var(--size));}
     .w-desc{font-size:calc(4.6vw * var(--size));}
     .w-loc{font-size:calc(4.2vw * var(--size));}
@@ -221,7 +227,12 @@
 
     <div class="row"><div class="toggle"><span>秒を表示</span><div class="switch" id="secSwitch"></div></div></div>
     <div class="row"><div class="toggle"><span>日付を表示</span><div class="switch" id="dateSwitch"></div></div></div>
-    <div class="row"><div class="toggle"><span>曜日を表示</span><div class="switch" id="wdSwitch"></div></div></div>
+
+    <div class="row">
+      <span class="row-label">日付の形式</span>
+      <div class="chips" id="dateFmts"></div>
+      <div class="hint">日付は欧文フォントで表示されます。</div>
+    </div>
 
     <!-- 天気設定 -->
     <div class="row">
@@ -291,6 +302,23 @@
     {name:'Michroma',         css:"'Michroma',sans-serif"}
   ];
   var WD = ['日','月','火','水','木','金','土'];
+  var WD_EN = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var WD_ABBR = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var MON_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var MON_ABBR = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var DATE_FORMATS = ['wd-long','wd-short','long','short','numeric'];
+  function buildDateStr(now, key, html){
+    var d = now.getDate(), y = now.getFullYear();
+    function wd(txt){ return html ? '<span class="wd">' + txt + '</span>' : txt; }
+    switch(key){
+      case 'wd-short': return wd(WD_ABBR[now.getDay()]) + ', ' + MON_ABBR[now.getMonth()] + ' ' + d;
+      case 'long':     return MON_EN[now.getMonth()] + ' ' + d;
+      case 'short':    return MON_ABBR[now.getMonth()] + ' ' + d;
+      case 'numeric':  return y + ' / ' + pad(now.getMonth()+1) + ' / ' + pad(d);
+      case 'wd-long':
+      default:         return wd(WD_EN[now.getDay()]) + ', ' + MON_EN[now.getMonth()] + ' ' + d;
+    }
+  }
 
   function wcodeInfo(c){
     var m = {
@@ -305,7 +333,7 @@
     return m[c] || ['🌡️','—'];
   }
 
-  var defaults = {theme:0, font:0, fmt:'24', sec:false, date:true, wd:true, size:1, dim:0, wake:true, weatherOn:false, loc:null, page:1, wxMode:'both'};
+  var defaults = {theme:0, font:0, fmt:'24', sec:false, date:true, wd:true, dateFmt:'wd-long', size:1, dim:0, wake:true, weatherOn:false, loc:null, page:1, wxMode:'both'};
   var cfg = defaults;
   try{ var saved = localStorage.getItem('standbyClock'); if(saved){ cfg = Object.assign({}, defaults, JSON.parse(saved)); } }catch(e){}
   if(cfg.wxMode==='day') cfg.wxMode = 'both';
@@ -340,10 +368,7 @@
     if(cfg.sec){ html += '<span class="sec">' + pad(s) + '</span>'; }
     if(ampm){ html += '<span class="ampm">' + ampm + '</span>'; }
     var dstr = '';
-    if(cfg.date){
-      dstr = (now.getMonth()+1) + '月' + now.getDate() + '日';
-      if(cfg.wd){ dstr += '<span class="wd">' + WD[now.getDay()] + '</span>'; }
-    }
+    if(cfg.date){ dstr = buildDateStr(now, cfg.dateFmt, true); }
     [].forEach.call(document.querySelectorAll('.jsTime'), function(el){ el.innerHTML = html; });
     [].forEach.call(document.querySelectorAll('.jsDate'), function(el){ el.style.display = cfg.date?'':'none'; el.innerHTML = dstr; });
   }
@@ -377,7 +402,7 @@
   }
   function transitionHTML(hourly){
     if(!hourly || !hourly.length) return '';
-    var s = '<div class="hlabel">これからの移り変わり</div><div class="hrow">';
+    var s = '<div class="hrow">';
     hourly.forEach(function(x){ s += '<div class="hitem"><span class="hh">'+x.label+'</span><span class="hi">'+x.icon+'</span><span class="ht">'+x.temp+'°</span></div>'; });
     s += '</div>';
     return s;
@@ -503,7 +528,16 @@
       el.classList.toggle('active', el.dataset.fmt===cfg.fmt);
       el.onclick = function(){ cfg.fmt=el.dataset.fmt; save(); tick(); [].forEach.call(document.querySelectorAll('#formats .chip'),function(e){e.classList.toggle('active',e.dataset.fmt===cfg.fmt);}); };
     });
-    setSwitch('secSwitch','sec'); setSwitch('dateSwitch','date'); setSwitch('wdSwitch','wd');
+    setSwitch('secSwitch','sec'); setSwitch('dateSwitch','date');
+    var dfw = document.getElementById('dateFmts'); dfw.innerHTML = '';
+    var sample = new Date();
+    DATE_FORMATS.forEach(function(key){
+      var c = document.createElement('div');
+      c.className = 'chip' + (key===cfg.dateFmt?' active':'');
+      c.textContent = buildDateStr(sample, key, false);
+      c.onclick = function(){ cfg.dateFmt=key; save(); tick(); [].forEach.call(dfw.children,function(el){ el.classList.toggle('active', el===c); }); };
+      dfw.appendChild(c);
+    });
     document.getElementById('dimRange').value = cfg.dim;
     var wxSw = document.getElementById('wxSwitch');
     wxSw.classList.toggle('on', !!cfg.weatherOn);
