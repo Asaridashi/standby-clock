@@ -18,7 +18,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Serif+Display&family=Michroma&family=Orbitron:wght@400;600;800&family=Oswald:wght@300;500&family=Quicksand:wght@400;600&family=Inter:wght@300;500;700&family=Roboto+Mono:wght@400;500&family=Zen+Dots&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Audiowide&family=Bebas+Neue&family=Bungee&family=Chakra+Petch:wght@500;600&family=Chivo+Mono:wght@400;600&family=Comfortaa:wght@500;700&family=DM+Serif+Display&family=Exo+2:wght@500;600&family=Fjalla+One&family=Inter:wght@300;500;700&family=Josefin+Sans:wght@400;600&family=Lexend:wght@400;600&family=Major+Mono+Display&family=Michroma&family=Nunito:wght@600;700&family=Orbitron:wght@400;600;800&family=Oswald:wght@300;500&family=Playfair+Display:wght@500;700&family=Quicksand:wght@400;600&family=Rajdhani:wght@500;600&family=Red+Hat+Display:wght@500;700&family=Roboto+Mono:wght@400;500&family=Saira+Condensed:wght@500;600&family=Sora:wght@500;600&family=Space+Grotesk:wght@500;600&family=Syncopate:wght@400;700&family=Teko:wght@400;500;600&family=Tektur:wght@500;600&family=Zen+Dots&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg1:#1a1a2e; --bg2:#0f0f1a;
@@ -70,10 +70,13 @@
   .slide[data-page="both"] .time{font-size:calc(10vw * var(--size));}
   .clockBlock{transform:translateY(calc(3.5vh + 9mm));}
   .slide[data-page="both"] .stage{gap:0;transform:translateY(3vh);}
-  .slide[data-page="both"] .clockBlock{flex:3 1 0;min-width:0;transform:translateY(9mm);display:flex;flex-direction:column;align-items:center;justify-content:center;}
-  .slide[data-page="both"] .wxBlock{flex:1 1 0;min-width:0;position:relative;transform:translateY(calc(9mm + var(--wxshift, 0px)));}
-  /* 天気が「両方」表示のときだけ時計:天気を3:2にする */
-  body.wxmode-both .slide[data-page="both"] .wxBlock{flex:2 1 0;}
+  /* 時計＋天気ページの横比率　余白:時計:余白:天気:余白 = 2:18:1:14:2 */
+  .slide[data-page="both"] .clockBlock{flex:18 1 0;min-width:0;transform:translateY(9mm);display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .slide[data-page="both"] .wxBlock{flex:14 1 0;min-width:0;padding-left:0;padding-right:0;position:relative;transform:translateY(calc(9mm + var(--wxshift, 0px)));}
+  .slide[data-page="both"] .stage-sp{flex-shrink:0;align-self:stretch;}
+  .slide[data-page="both"] .stage-sp-l{flex:2 0 0;}
+  .slide[data-page="both"] .stage-sp-m{flex:1 0 0;}
+  .slide[data-page="both"] .stage-sp-r{flex:2 0 0;}
 
   /* 天気ブロック */
   .wxBlock{text-align:center;min-width:0;max-width:94vw;padding:2.4vh 2.6vw;box-sizing:border-box;transform:translateY(8mm);}
@@ -122,7 +125,8 @@
   .hi{font-size:calc(2.9vw * var(--size));line-height:1;}
   .ht{font-size:calc(1.9vw * var(--size));font-weight:500;font-variant-numeric:tabular-nums;}
   /* 日付が変わる位置の「明日」区切り */
-  .hday{flex:0 0 auto;display:flex;align-items:center;justify-content:center;align-self:stretch;margin:0 .15em;}
+  /* 1段の中に縦線で「明日」が入る場合、線の左（今日の最後の天気との間）に余白を足す */
+  .hday{flex:0 0 auto;display:flex;align-items:center;justify-content:center;align-self:stretch;margin:0 calc(.15em - 6px) 0 calc(.15em + 4px);}
   .hday span{writing-mode:vertical-rl;font-size:calc(1.4vw * var(--size));color:var(--accent);font-weight:600;letter-spacing:.08em;border-left:1px solid color-mix(in srgb, var(--accent) 45%, transparent);padding-left:.4em;line-height:1;}
   .slide[data-page="both"] .hday span{font-size:calc(1.2vw * var(--size));}
   .wxBlock.big .hday span{font-size:calc(min(2vw,2.7vh) * var(--size));}
@@ -132,7 +136,7 @@
   .slide[data-page="both"] .hgroup .hrow{justify-content:flex-start;}
   .wxBlock.big .hgroup .hrow{justify-content:flex-start;}
   .wxBlock.big.nowsmall .wx-fc-col .hgroup .hrow{justify-content:flex-start;}
-  .hday-h{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;}
+  .hday-h{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;}
   .hday-h::before{content:"";width:100%;height:1px;background:color-mix(in srgb, var(--accent) 35%, transparent);}
   .hday-h span{font-size:calc(1.15vw * var(--size));color:var(--accent);font-weight:600;letter-spacing:.1em;white-space:nowrap;line-height:1;}
   .wxBlock.big .hday-h span{font-size:calc(min(2vw,2.7vh) * var(--size));}
@@ -153,11 +157,28 @@
     .time{font-size:calc(20vw * var(--size));}
     .slide[data-page="both"] .time{font-size:calc(14vw * var(--size));}
     /* 縦画面の時計＋天気：横並び用の移動・絶対配置・比率は解除して縦積みに収める */
+    .slide[data-page="both"] .stage-sp{display:none;}
     .slide[data-page="both"] .stage{gap:7vh;transform:none;}
     .slide[data-page="both"] .clockBlock{transform:none;flex:0 0 auto;}
     .slide[data-page="both"] .wxBlock,
     body.wxmode-both .slide[data-page="both"] .wxBlock{transform:none;flex:0 0 auto;}
     .slide[data-page="both"] .w-loc-below{position:static;margin-top:.5em;}
+    /* 縦画面の天気：両方表示は今の天気を上・移り変わりを下に、移り変わりは2段 */
+    .wxBlock.big.nowsmall .wx-split,
+    .slide[data-page="both"] .wx-split{flex-direction:column;gap:2.2vh;}
+    .slide[data-page="both"] .wx-fc-col,
+    .wxBlock.big.nowsmall .wx-fc-col{width:min(80vw,360px);max-width:92%;}
+    .wxBlock.big.nowsmall .wx-fc-col .hrow,
+    .wxBlock.big.fconly .wx-fc-only .hrow{flex-wrap:wrap;justify-content:center;column-gap:2.5vw;row-gap:1.4vh;max-width:92vw;}
+    .wxBlock.big.nowsmall .wx-fc-col .hrow .hitem,
+    .wxBlock.big.fconly .wx-fc-only .hrow .hitem{flex:0 0 17%;}
+    /* 縦画面：今日/明日に分かれる段(hgroup)は、各段を中央寄せの1行にまとめる */
+    .slide[data-page="both"] .hgroup .hrow,
+    .wxBlock.big.nowsmall .wx-fc-col .hgroup .hrow,
+    .wxBlock.big.fconly .wx-fc-only .hgroup .hrow{flex-wrap:wrap;justify-content:center;column-gap:3.2vw;row-gap:1vh;max-width:92vw;}
+    .slide[data-page="both"] .hgroup .hrow .hitem,
+    .wxBlock.big.nowsmall .wx-fc-col .hgroup .hrow .hitem,
+    .wxBlock.big.fconly .wx-fc-only .hgroup .hrow .hitem{flex:0 0 auto;}
     .w-icon,.w-temp{font-size:calc(13vw * var(--size) * var(--nowscale));}
     .w-desc{font-size:calc(4.6vw * var(--size) * var(--nowscale));}
     .w-loc{font-size:calc(4.2vw * var(--size));}
@@ -230,8 +251,11 @@
     </section>
     <section class="slide needs-weather" data-page="both">
       <div class="stage">
+        <div class="stage-sp stage-sp-l"></div>
         <div class="clockBlock"><div class="time jsTime">00:00</div><div class="date jsDate"></div></div>
+        <div class="stage-sp stage-sp-m"></div>
         <div class="wxBlock" id="wxBoth"></div>
+        <div class="stage-sp stage-sp-r"></div>
       </div>
     </section>
     <section class="slide needs-weather" data-page="weather">
@@ -243,9 +267,6 @@
   <div class="tab-hint" id="tabHint">画面をタップで設定<span class="swipe-hint"> ・ 横スワイプで切り替え</span></div>
 
   <div id="tools" class="hidden">
-    <button class="iconbtn" id="fsBtn" title="全画面" aria-label="全画面">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
-    </button>
     <button class="iconbtn" id="gearBtn" title="設定" aria-label="設定">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     </button>
@@ -348,7 +369,28 @@
     {name:'DM Serif Display', css:"'DM Serif Display',serif"},
     {name:'Roboto Mono',      css:"'Roboto Mono',monospace"},
     {name:'Bebas Neue',       css:"'Bebas Neue',sans-serif"},
-    {name:'Michroma',         css:"'Michroma',sans-serif"}
+    {name:'Michroma',         css:"'Michroma',sans-serif"},
+    {name:'Teko',             css:"'Teko',sans-serif"},
+    {name:'Rajdhani',         css:"'Rajdhani',sans-serif"},
+    {name:'Chakra Petch',     css:"'Chakra Petch',sans-serif"},
+    {name:'Audiowide',        css:"'Audiowide',sans-serif"},
+    {name:'Syncopate',        css:"'Syncopate',sans-serif"},
+    {name:'Tektur',           css:"'Tektur',sans-serif"},
+    {name:'Exo 2',            css:"'Exo 2',sans-serif"},
+    {name:'Saira Condensed',  css:"'Saira Condensed',sans-serif"},
+    {name:'Anton',            css:"'Anton',sans-serif"},
+    {name:'Fjalla One',       css:"'Fjalla One',sans-serif"},
+    {name:'Space Grotesk',    css:"'Space Grotesk',sans-serif"},
+    {name:'Sora',             css:"'Sora',sans-serif"},
+    {name:'Lexend',           css:"'Lexend',sans-serif"},
+    {name:'Red Hat Display',  css:"'Red Hat Display',sans-serif"},
+    {name:'Josefin Sans',     css:"'Josefin Sans',sans-serif"},
+    {name:'Comfortaa',        css:"'Comfortaa',sans-serif"},
+    {name:'Nunito',           css:"'Nunito',sans-serif"},
+    {name:'Playfair Display', css:"'Playfair Display',serif"},
+    {name:'Major Mono Display',css:"'Major Mono Display',monospace"},
+    {name:'Chivo Mono',       css:"'Chivo Mono',monospace"},
+    {name:'Bungee',           css:"'Bungee',cursive"}
   ];
   var WD = ['日','月','火','水','木','金','土'];
   var WD_EN = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -450,12 +492,14 @@
     return h;
   }
   function hcell(x){ return '<div class="hitem"><span class="hh">'+x.label+'</span><span class="hi">'+x.icon+'</span><span class="ht">'+x.temp+'°</span></div>'; }
-  function transitionHTML(hourly, twoRow){
+  function transitionHTML(hourly, twoRow, forceSplit){
     if(!hourly || !hourly.length) return '';
     var today = [], tomo = [];
     hourly.forEach(function(x){ (x.tomorrow ? tomo : today).push(x); });
-    // 時計＋天気ページのみ：今日・明日がそれぞれ1段(5個以内)に収まるときは、段の間に「明日」を横書きで入れる
-    if(twoRow && today.length && tomo.length && today.length<=5 && tomo.length<=5){
+    // 今日を1段目・明日を2段目に分け、間に「明日」を横書きで入れる
+    // 横画面:今日/明日が5個以内のときのみ / 縦画面:個数に関わらず分ける(forceSplit)
+    var cleanSplit = twoRow && today.length<=5 && tomo.length<=5;
+    if(today.length && tomo.length && (cleanSplit || forceSplit)){
       return '<div class="hgroup">' +
         '<div class="hrow">' + today.map(hcell).join('') + '</div>' +
         '<div class="hday-h"><span>明日</span></div>' +
@@ -472,32 +516,36 @@
     s += '</div>';
     return s;
   }
+  function isPortrait(){ return window.innerHeight > window.innerWidth; }
   function renderWeather(d, locName){
     var mode = cfg.wxMode || 'both';
     var bothMode = (mode==='both');
+    var portrait = isPortrait();
+    // 天気のみページ：横は1段、縦は2段
+    var onlyTwo = portrait;
     wxBoth.classList.toggle('nowsmall', bothMode);
     wxOnly.classList.toggle('nowsmall', bothMode);
     wxOnly.classList.toggle('fconly', mode==='forecast');
     if(mode==='forecast'){
       // 時計＋天気ページ：移り変わりは2段、場所は下(時計に合わせて中央寄せ)
-      wxBoth.innerHTML = transitionHTML(d.hourly, true) + '<div class="w-loc w-loc-below">' + locName + '</div>';
-      // 天気のみページ：移り変わりは1段、場所は天気の下(画面下中央)
+      wxBoth.innerHTML = transitionHTML(d.hourly, true, portrait) + '<div class="w-loc w-loc-below">' + locName + '</div>';
+      // 天気のみページ：移り変わり(横1段/縦は今日/明日の2段)、場所は天気の下(画面下中央)
       wxOnly.innerHTML =
-        '<div class="wx-fc-only">' + transitionHTML(d.hourly, false) + '</div>' +
+        '<div class="wx-fc-only">' + transitionHTML(d.hourly, onlyTwo, portrait) + '</div>' +
         '<div class="w-loc w-loc-screen">' + locName + '</div>';
     }else if(bothMode){
       // 時計＋天気ページ：今の天気(左)＋移り変わり(2段,右)、場所はその下
       wxBoth.innerHTML =
         '<div class="wx-split">' +
           '<div class="wx-now-col">' + currentHTML(d, locName, false, false) + '</div>' +
-          '<div class="wx-fc-col">' + transitionHTML(d.hourly, true) + '</div>' +
+          '<div class="wx-fc-col">' + transitionHTML(d.hourly, true, portrait) + '</div>' +
         '</div>' +
         '<div class="w-loc w-loc-below">' + locName + '</div>';
-      // 天気のみページ：今の天気(左)＋移り変わり(1段,右)、場所は画面下中央
+      // 天気のみページ：今の天気＋移り変わり(横は左右1段/縦は上下2段)、場所は画面下中央
       wxOnly.innerHTML =
         '<div class="wx-split">' +
           '<div class="wx-now-col">' + currentHTML(d, locName, true, false) + '</div>' +
-          '<div class="wx-fc-col">' + transitionHTML(d.hourly, false) + '</div>' +
+          '<div class="wx-fc-col">' + transitionHTML(d.hourly, onlyTwo, portrait) + '</div>' +
         '</div>' +
         '<div class="w-loc w-loc-screen">' + locName + '</div>';
     }else{
@@ -605,8 +653,11 @@
       if(cfg.weatherOn && cfg.loc){ cfg.page = p; save(); }
     }, 120);
   });
-  window.addEventListener('resize', function(){ goToPage(currentPage(), false); alignBothWeather(); });
-  window.addEventListener('orientationchange', function(){ setTimeout(function(){ goToPage(currentPage(), false); alignBothWeather(); }, 250); });
+  function rerenderWx(){ if(cfg.weatherOn && cfg.loc && wxCache && wxCache.data) renderWeather(wxCache.data, cfg.loc.name); }
+  var wxRerenderTimer;
+  function scheduleWxRerender(){ clearTimeout(wxRerenderTimer); wxRerenderTimer = setTimeout(rerenderWx, 180); }
+  window.addEventListener('resize', function(){ goToPage(currentPage(), false); alignBothWeather(); scheduleWxRerender(); });
+  window.addEventListener('orientationchange', function(){ setTimeout(function(){ goToPage(currentPage(), false); rerenderWx(); alignBothWeather(); }, 250); });
 
   // ===== コントロール描画 =====
   function renderControls(){
@@ -729,13 +780,6 @@
   });
   document.getElementById('gearBtn').onclick = function(e){ e.stopPropagation(); panel.classList.add('open'); };
   document.getElementById('closeBtn').onclick = function(){ panel.classList.remove('open'); showTools(); };
-  document.getElementById('fsBtn').onclick = function(e){
-    e.stopPropagation();
-    try{
-      if(!document.fullscreenElement){ (document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen).call(document.documentElement); }
-      else{ (document.exitFullscreen||document.webkitExitFullscreen).call(document); }
-    }catch(err){}
-  };
 
   // ===== Wake Lock =====
   var wakeLock = null;
