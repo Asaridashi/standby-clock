@@ -23,7 +23,7 @@
   :root{
     --bg1:#1a1a2e; --bg2:#0f0f1a;
     --fg:#ffffff; --accent:#7b9eff;
-    --size:1; --dim:0;
+    --size:1; --dim:0; --nowscale:1;
     --clockfont:'Inter',system-ui,sans-serif;
   }
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
@@ -62,22 +62,35 @@
   }
   .time .sec{font-size:.4em;color:var(--accent);margin-left:.1em;font-weight:400;}
   .time .ampm{font-size:.28em;color:var(--accent);margin-left:.15em;letter-spacing:.05em;vertical-align:top;}
-  .date{font-family:var(--clockfont);margin-top:calc(2.2vh * var(--size) + 6mm);font-size:calc(3.8vw * var(--size));font-weight:400;opacity:.78;letter-spacing:.04em;}
+  .date{font-family:var(--clockfont);margin-top:calc(2.2vh * var(--size) + 3mm);font-size:calc(3.8vw * var(--size));font-weight:400;opacity:.78;letter-spacing:.04em;}
   .date .wd{color:var(--accent);font-weight:500;}
   .slide[data-page="both"] .time{font-size:calc(10vw * var(--size));}
-  .clockBlock{transform:translateY(calc(3.5vh + 3mm));}
+  .clockBlock{transform:translateY(calc(3.5vh + 9mm));}
   .slide[data-page="both"] .stage{gap:0;transform:translateY(3vh);}
-  .slide[data-page="both"] .clockBlock{flex:3 1 0;min-width:0;transform:translateY(3mm);display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .slide[data-page="both"] .clockBlock{flex:3 1 0;min-width:0;transform:translateY(9mm);display:flex;flex-direction:column;align-items:center;justify-content:center;}
   .slide[data-page="both"] .wxBlock{flex:1 1 0;min-width:0;}
+  /* 天気が「両方」表示のときだけ時計:天気を3:2にする */
+  body.wxmode-both .slide[data-page="both"] .wxBlock{flex:2 1 0;}
 
   /* 天気ブロック */
   .wxBlock{text-align:center;min-width:0;max-width:94vw;padding:2.4vh 2.6vw;box-sizing:border-box;}
-  .w-icon{font-size:calc(6.8vw * var(--size));line-height:1.1;}
-  .w-temp{font-size:calc(6.8vw * var(--size));font-weight:600;line-height:1;font-variant-numeric:tabular-nums;}
-  .w-desc{font-size:calc(2.5vw * var(--size));opacity:.82;margin-top:.2em;}
+  .w-icon{font-size:calc(6.8vw * var(--size) * var(--nowscale));line-height:1.1;}
+  .w-temp{font-size:calc(6.8vw * var(--size) * var(--nowscale));font-weight:600;line-height:1;font-variant-numeric:tabular-nums;}
+  .w-desc{font-size:calc(2.5vw * var(--size) * var(--nowscale));opacity:.82;margin-top:.2em;}
   .w-loc{font-size:calc(2.2vw * var(--size));color:var(--accent);font-weight:500;margin-top:.45em;}
-  .w-hilo{font-size:calc(2vw * var(--size));opacity:.65;margin-top:.45em;}
-  .w-sub{font-size:calc(1.85vw * var(--size));opacity:.55;margin-top:.2em;}
+  .w-loc-below{margin-top:.9em;}
+  .w-hilo{font-size:calc(2vw * var(--size) * var(--nowscale));opacity:.65;margin-top:.45em;}
+  .w-sub{font-size:calc(1.85vw * var(--size) * var(--nowscale));opacity:.55;margin-top:.2em;}
+  /* 「両方」表示のとき今の天気を2/3に */
+  .wxBlock.nowsmall{--nowscale:.67;}
+  /* 天気のみページ・「両方」表示：今の天気(左)＋移り変わり(右)の横並び、場所は画面下中央 */
+  .wxBlock.big.nowsmall{display:flex;flex-direction:column;width:100%;height:100%;}
+  .wxBlock.big.nowsmall .wx-split{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:min(5vw,64px);width:100%;}
+  .wxBlock.big.nowsmall .wx-now-col{flex:0 0 auto;}
+  .wxBlock.big.nowsmall .wx-fc-col{flex:0 0 auto;width:min(52vw,560px);max-width:60%;}
+  .wxBlock.big.nowsmall .wx-fc-col .hrow{flex-wrap:wrap;justify-content:center;overflow:visible;max-width:100%;column-gap:min(0.8vw,10px);row-gap:1.8vh;margin-top:0;}
+  .wxBlock.big.nowsmall .wx-fc-col .hitem{flex:0 0 18%;}
+  .wxBlock.big.nowsmall .w-loc-screen{flex:none;align-self:center;margin:0;}
   .w-msg{font-size:calc(2.3vw * var(--size));opacity:.6;max-width:10em;line-height:1.5;}
   .hlabel{font-size:calc(1.75vw * var(--size));opacity:.5;margin-top:1em;letter-spacing:.08em;}
   .hrow{display:flex;gap:calc(1.6vw * var(--size));justify-content:flex-start;margin-top:.55em;overflow-x:auto;max-width:94vw;scrollbar-width:none;padding-bottom:2px;}
@@ -88,18 +101,28 @@
   .slide[data-page="both"] .hh{font-size:calc(1.25vw * var(--size));}
   .slide[data-page="both"] .hi{font-size:calc(2.3vw * var(--size));}
   .slide[data-page="both"] .ht{font-size:calc(1.5vw * var(--size));}
+  /* 時計＋天気の2画面も、今の天気(左)＋移り変わり(右)の横並びにする */
+  .slide[data-page="both"] .wx-split{display:flex;align-items:center;justify-content:center;gap:min(2.5vw,22px);width:100%;}
+  .slide[data-page="both"] .wx-now-col{flex:0 0 auto;min-width:0;}
+  .slide[data-page="both"] .wx-fc-col{flex:0 1 auto;min-width:0;max-width:70%;}
+  .slide[data-page="both"] .wx-fc-col .hrow{margin-top:0;}
   .hrow::-webkit-scrollbar{display:none;}
   .hitem{display:flex;flex-direction:column;align-items:center;gap:3px;flex:0 0 auto;}
   .hh{font-size:calc(1.55vw * var(--size));opacity:.6;}
   .hi{font-size:calc(2.9vw * var(--size));line-height:1;}
   .ht{font-size:calc(1.9vw * var(--size));font-weight:500;font-variant-numeric:tabular-nums;}
+  /* 日付が変わる位置の「明日」区切り */
+  .hday{flex:0 0 auto;display:flex;align-items:center;justify-content:center;align-self:stretch;margin:0 .15em;}
+  .hday span{writing-mode:vertical-rl;font-size:calc(1.4vw * var(--size));color:var(--accent);font-weight:600;letter-spacing:.08em;border-left:1px solid color-mix(in srgb, var(--accent) 45%, transparent);padding-left:.4em;line-height:1;}
+  .slide[data-page="both"] .hday span{font-size:calc(1.2vw * var(--size));}
+  .wxBlock.big .hday span{font-size:calc(min(2vw,2.7vh) * var(--size));}
   /* 天気のみページは大きめに */
   .wxBlock.big{padding:3vh 5vw;}
-  .wxBlock.big .w-icon,.wxBlock.big .w-temp{font-size:calc(min(9.5vw,13vh) * var(--size));}
-  .wxBlock.big .w-desc{font-size:calc(min(3.2vw,4.3vh) * var(--size));}
+  .wxBlock.big .w-icon,.wxBlock.big .w-temp{font-size:calc(min(9.5vw,13vh) * var(--size) * var(--nowscale));}
+  .wxBlock.big .w-desc{font-size:calc(min(3.2vw,4.3vh) * var(--size) * var(--nowscale));}
   .wxBlock.big .w-loc{font-size:calc(min(2.7vw,3.6vh) * var(--size));}
-  .wxBlock.big .w-hilo{font-size:calc(min(2.5vw,3.3vh) * var(--size));}
-  .wxBlock.big .w-sub{font-size:calc(min(2.2vw,3vh) * var(--size));}
+  .wxBlock.big .w-hilo{font-size:calc(min(2.5vw,3.3vh) * var(--size) * var(--nowscale));}
+  .wxBlock.big .w-sub{font-size:calc(min(2.2vw,3vh) * var(--size) * var(--nowscale));}
   .wxBlock.big .hlabel{font-size:calc(min(2.2vw,2.9vh) * var(--size));margin-top:.6em;}
   .wxBlock.big .hh{font-size:calc(min(2vw,2.7vh) * var(--size));}
   .wxBlock.big .hi{font-size:calc(min(3.9vw,5.3vh) * var(--size));}
@@ -109,11 +132,11 @@
     .stage{flex-direction:column;gap:5vh;}
     .time{font-size:calc(20vw * var(--size));}
     .slide[data-page="both"] .time{font-size:calc(14vw * var(--size));}
-    .w-icon,.w-temp{font-size:calc(13vw * var(--size));}
-    .w-desc{font-size:calc(4.6vw * var(--size));}
+    .w-icon,.w-temp{font-size:calc(13vw * var(--size) * var(--nowscale));}
+    .w-desc{font-size:calc(4.6vw * var(--size) * var(--nowscale));}
     .w-loc{font-size:calc(4.2vw * var(--size));}
-    .w-hilo{font-size:calc(3.8vw * var(--size));}
-    .w-sub{font-size:calc(3.4vw * var(--size));}
+    .w-hilo{font-size:calc(3.8vw * var(--size) * var(--nowscale));}
+    .w-sub{font-size:calc(3.4vw * var(--size) * var(--nowscale));}
     .w-msg{font-size:calc(4.5vw * var(--size));max-width:14em;}
     .hlabel{font-size:calc(3.4vw * var(--size));}
     .hh{font-size:calc(3vw * var(--size));}
@@ -384,13 +407,13 @@
     var html = '<div class="w-msg">天気を読み込み中…</div>';
     wxBoth.innerHTML = html; wxOnly.innerHTML = html;
   }
-  function currentHTML(d, locName, withDetail){
+  function currentHTML(d, locName, withDetail, withLoc){
     var info = wcodeInfo(d.weather_code);
     var h = '';
     h += '<div class="w-icon">' + info[0] + '</div>';
     h += '<div class="w-temp">' + Math.round(d.temperature_2m) + '°</div>';
     h += '<div class="w-desc">' + info[1] + '</div>';
-    h += '<div class="w-loc">' + locName + '</div>';
+    if(withLoc !== false){ h += '<div class="w-loc">' + locName + '</div>'; }
     if(withDetail){
       if(d.tmax!=null && d.tmin!=null){ h += '<div class="w-hilo">最高 ' + Math.round(d.tmax) + '° / 最低 ' + Math.round(d.tmin) + '°</div>'; }
       var sub = [];
@@ -403,19 +426,40 @@
   function transitionHTML(hourly){
     if(!hourly || !hourly.length) return '';
     var s = '<div class="hrow">';
-    hourly.forEach(function(x){ s += '<div class="hitem"><span class="hh">'+x.label+'</span><span class="hi">'+x.icon+'</span><span class="ht">'+x.temp+'°</span></div>'; });
+    var shownDay = false;
+    hourly.forEach(function(x){
+      if(x.tomorrow && !shownDay){ s += '<div class="hday"><span>明日</span></div>'; shownDay = true; }
+      s += '<div class="hitem"><span class="hh">'+x.label+'</span><span class="hi">'+x.icon+'</span><span class="ht">'+x.temp+'°</span></div>';
+    });
     s += '</div>';
     return s;
   }
   function renderWeather(d, locName){
     var mode = cfg.wxMode || 'both';
+    var bothMode = (mode==='both');
+    wxBoth.classList.toggle('nowsmall', bothMode);
+    wxOnly.classList.toggle('nowsmall', bothMode);
     if(mode==='forecast'){
       var f = '<div class="w-loc">' + locName + '</div>' + transitionHTML(d.hourly);
       wxBoth.innerHTML = f; wxOnly.innerHTML = f;
+    }else if(bothMode){
+      // 時計＋天気ページ：今の天気(左)＋移り変わり(右)の横並び、場所はその下
+      wxBoth.innerHTML =
+        '<div class="wx-split">' +
+          '<div class="wx-now-col">' + currentHTML(d, locName, false, false) + '</div>' +
+          '<div class="wx-fc-col">' + transitionHTML(d.hourly) + '</div>' +
+        '</div>' +
+        '<div class="w-loc w-loc-below">' + locName + '</div>';
+      // 天気のみページ：今の天気(左)＋移り変わり(右)の横並び、場所は画面下中央
+      wxOnly.innerHTML =
+        '<div class="wx-split">' +
+          '<div class="wx-now-col">' + currentHTML(d, locName, true, false) + '</div>' +
+          '<div class="wx-fc-col">' + transitionHTML(d.hourly) + '</div>' +
+        '</div>' +
+        '<div class="w-loc w-loc-screen">' + locName + '</div>';
     }else{
-      var strip = (mode==='both') ? transitionHTML(d.hourly) : '';
-      wxBoth.innerHTML = currentHTML(d, locName, false) + strip;
-      wxOnly.innerHTML = currentHTML(d, locName, true) + strip;
+      wxBoth.innerHTML = currentHTML(d, locName, false, true);
+      wxOnly.innerHTML = currentHTML(d, locName, true, true);
     }
   }
 
@@ -427,11 +471,12 @@
       var curStr = (j.current && j.current.time) ? j.current.time.slice(0,13) + ':00' : null;
       var start = curStr ? times.indexOf(curStr) : -1;
       if(start < 0) start = 0;
+      var todayStr = (curStr ? curStr : times[start]).slice(0,10);
       var out = [];
       for(var k=0; k<=24 && (start+k)<times.length; k+=3){
         var idx = start + k;
         var hh = parseInt(times[idx].slice(11,13), 10);
-        out.push({label: hh + '時', icon: wcodeInfo(j.hourly.weather_code[idx])[0], temp: Math.round(j.hourly.temperature_2m[idx])});
+        out.push({label: hh + '時', icon: wcodeInfo(j.hourly.weather_code[idx])[0], temp: Math.round(j.hourly.temperature_2m[idx]), tomorrow: (times[idx].slice(0,10) !== todayStr)});
       }
       return out;
     }catch(e){ return []; }
@@ -485,6 +530,7 @@
   }
   function updatePager(){
     document.body.classList.toggle('weather-on', !!(cfg.weatherOn && cfg.loc));
+    document.body.classList.toggle('wxmode-both', !!(cfg.weatherOn && cfg.loc && cfg.wxMode==='both'));
     rebuildDots();
     var target = (cfg.weatherOn && cfg.loc) ? (cfg.page!=null?cfg.page:1) : 0;
     requestAnimationFrame(function(){ goToPage(target, false); });
@@ -551,6 +597,7 @@
       el.onclick = function(){
         cfg.wxMode = el.dataset.wxmode; save();
         [].forEach.call(document.querySelectorAll('#wxModes .chip'), function(e){ e.classList.toggle('active', e.dataset.wxmode===cfg.wxMode); });
+        document.body.classList.toggle('wxmode-both', !!(cfg.weatherOn && cfg.loc && cfg.wxMode==='both'));
         if(wxCache && wxCache.data && cfg.loc) renderWeather(wxCache.data, cfg.loc.name);
       };
     });
