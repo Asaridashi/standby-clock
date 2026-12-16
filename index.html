@@ -83,7 +83,7 @@
   .w-icon{font-size:calc(6.8vw * var(--size) * var(--nowscale));line-height:1.1;}
   .w-temp{font-size:calc(6.8vw * var(--size) * var(--nowscale));font-weight:600;line-height:1;font-variant-numeric:tabular-nums;}
   .w-desc{font-size:calc(2.5vw * var(--size) * var(--nowscale));opacity:.82;margin-top:.2em;}
-  .w-loc{font-size:calc(2.2vw * var(--size));color:var(--accent);font-weight:500;margin-top:.45em;}
+  .w-loc{font-family:var(--clockfont);font-size:calc(2.2vw * var(--size) - 3pt);color:var(--accent);font-weight:500;margin-top:.45em;}
   .w-loc-below{margin-top:.9em;}
   /* 2画面時：東京都などの地名は絶対配置にして、今の天気＋移り変わりを時計の中央に合わせる */
   .slide[data-page="both"] .w-loc-below{position:absolute;left:0;right:0;top:100%;margin-top:.5em;}
@@ -144,7 +144,7 @@
   .wxBlock.big{padding:3vh 5vw;}
   .wxBlock.big .w-icon,.wxBlock.big .w-temp{font-size:calc(min(9.5vw,13vh) * var(--size) * var(--nowscale));}
   .wxBlock.big .w-desc{font-size:calc(min(3.2vw,4.3vh) * var(--size) * var(--nowscale));}
-  .wxBlock.big .w-loc{font-size:calc(min(2.7vw,3.6vh) * var(--size));}
+  .wxBlock.big .w-loc{font-size:calc(min(2.7vw,3.6vh) * var(--size) - 3pt);}
   .wxBlock.big .w-hilo{font-size:calc(min(2.5vw,3.3vh) * var(--size) * var(--nowscale));}
   .wxBlock.big .w-sub{font-size:calc(min(2.2vw,3vh) * var(--size) * var(--nowscale));}
   .wxBlock.big .hlabel{font-size:calc(min(2.2vw,2.9vh) * var(--size));margin-top:.6em;}
@@ -181,7 +181,7 @@
     .wxBlock.big.fconly .wx-fc-only .hgroup .hrow .hitem{flex:0 0 auto;}
     .w-icon,.w-temp{font-size:calc(13vw * var(--size) * var(--nowscale));}
     .w-desc{font-size:calc(4.6vw * var(--size) * var(--nowscale));}
-    .w-loc{font-size:calc(4.2vw * var(--size));}
+    .w-loc{font-size:calc(4.2vw * var(--size) - 3pt);}
     .w-hilo{font-size:calc(3.8vw * var(--size) * var(--nowscale));}
     .w-sub{font-size:calc(3.4vw * var(--size) * var(--nowscale));}
     .w-msg{font-size:calc(4.5vw * var(--size));max-width:14em;}
@@ -730,7 +730,7 @@
   function doSearch(){
     var q = cityInput.value.trim(); if(!q){ return; }
     cityResults.innerHTML = '<div class="hint" style="opacity:.6">検索中…</div>';
-    var url = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(q) + '&count=5&language=ja&format=json';
+    var url = 'https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(q) + '&count=5&language=en&format=json';
     fetch(url).then(function(r){ return r.json(); }).then(function(j){
       cityResults.innerHTML = '';
       var res = j.results || [];
