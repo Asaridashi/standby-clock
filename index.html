@@ -70,12 +70,12 @@
   .slide[data-page="both"] .time{font-size:calc(10vw * var(--size));}
   .clockBlock{transform:translateY(calc(3.5vh + 9mm));}
   .slide[data-page="both"] .stage{gap:0;transform:translateY(3vh);}
-  /* 時計＋天気ページの横比率　余白:時計:余白:天気:余白 = 2:18:1:14:2 */
+  /* 時計＋天気ページの横比率　余白:時計:余白:天気:余白 = 2:18:2:14:2 */
   .slide[data-page="both"] .clockBlock{flex:18 1 0;min-width:0;transform:translateY(9mm);display:flex;flex-direction:column;align-items:center;justify-content:center;}
   .slide[data-page="both"] .wxBlock{flex:14 1 0;min-width:0;padding-left:0;padding-right:0;position:relative;transform:translateY(calc(9mm + var(--wxshift, 0px)));}
   .slide[data-page="both"] .stage-sp{flex-shrink:0;align-self:stretch;}
   .slide[data-page="both"] .stage-sp-l{flex:2 0 0;}
-  .slide[data-page="both"] .stage-sp-m{flex:1 0 0;}
+  .slide[data-page="both"] .stage-sp-m{flex:2 0 0;}
   .slide[data-page="both"] .stage-sp-r{flex:2 0 0;}
 
   /* 天気ブロック */
